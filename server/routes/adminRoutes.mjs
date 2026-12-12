@@ -19,14 +19,14 @@ function requireAdmin(req, res, next) {
 
 // Sync product variants (size x color) with the requested lists.
 // Existing combinations keep their stock; removed ones are deleted; new ones are created.
-function syncVariants(productId, sku, basePrice, stock, sizes, colors, fallbackImage) {
+async function syncVariants(productId, sku, basePrice, stock, sizes, colors, fallbackImage) {
   const sizeList = Array.isArray(sizes) && sizes.length > 0 ? sizes.map(String) : ['Standard'];
   const colorList =
     Array.isArray(colors) && colors.length > 0
       ? colors.map((c) => (typeof c === 'string' ? { name: c, hex: '#1E2A44' } : c))
       : [{ name: 'Default', hex: '#1E2A44' }];
 
-  const existing = queryAll('SELECT * FROM product_variants WHERE product_id = ?', [productId]);
+  const existing = await queryAll('SELECT * FROM product_variants WHERE product_id = ?', [productId]);
   const wanted = new Set();
 
   for (const col of colorList) {
@@ -36,14 +36,14 @@ function syncVariants(productId, sku, basePrice, stock, sizes, colors, fallbackI
       const found = existing.find((v) => `${v.size}||${v.color_name}` === key);
       const img = col.image || (found && found.image_url) || fallbackImage || null;
       if (found) {
-        execute('UPDATE product_variants SET color_hex = ?, image_url = ?, price = ? WHERE id = ?', [
+        await execute('UPDATE product_variants SET color_hex = ?, image_url = ?, price = ? WHERE id = ?', [
           col.hex || '#1E2A44',
           img,
           basePrice,
           found.id
         ]);
       } else {
-        execute(
+        await execute(
           `INSERT INTO product_variants (id, product_id, size, color_name, color_hex, sku, price, stock, image_url)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
@@ -62,24 +62,24 @@ function syncVariants(productId, sku, basePrice, stock, sizes, colors, fallbackI
     }
   }
   for (const v of existing) {
-    if (!wanted.has(`${v.size}||${v.color_name}`)) execute('DELETE FROM product_variants WHERE id = ?', [v.id]);
+    if (!wanted.has(`${v.size}||${v.color_name}`)) await execute('DELETE FROM product_variants WHERE id = ?', [v.id]);
   }
 }
 
-function syncTags(productId, tags) {
+async function syncTags(productId, tags) {
   if (!Array.isArray(tags)) return;
-  execute('DELETE FROM product_tags WHERE product_id = ?', [productId]);
+  await execute('DELETE FROM product_tags WHERE product_id = ?', [productId]);
   for (const t of tags) {
     const name = String(t).trim();
     if (!name) continue;
     const tagSlug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    let tag = queryOne('SELECT id FROM tags WHERE slug = ?', [tagSlug]);
+    let tag = await queryOne('SELECT id FROM tags WHERE slug = ?', [tagSlug]);
     if (!tag) {
       const tagId = crypto.randomUUID();
-      execute('INSERT INTO tags (id, name, slug) VALUES (?, ?, ?)', [tagId, name, tagSlug]);
+      await execute('INSERT INTO tags (id, name, slug) VALUES (?, ?, ?)', [tagId, name, tagSlug]);
       tag = { id: tagId };
     }
-    execute('INSERT OR IGNORE INTO product_tags (product_id, tag_id) VALUES (?, ?)', [productId, tag.id]);
+    await execute('INSERT OR IGNORE INTO product_tags (product_id, tag_id) VALUES (?, ?)', [productId, tag.id]);
   }
 }
 
@@ -87,33 +87,33 @@ export function registerAdminRoutes(router) {
   // --------------------------------------------------------------------------
   // 1. DASHBOARD OVERVIEW & STATS
   // --------------------------------------------------------------------------
-  function buildDashboard() {
-    const revRow = queryOne(
+  async function buildDashboard() {
+    const revRow = await queryOne(
       "SELECT COALESCE(SUM(total), 0) as totalRevenue FROM orders WHERE status NOT IN ('cancelled', 'refunded')"
     );
     const totalRevenue = revRow ? revRow.totalRevenue : 0;
 
-    const ordersRow = queryOne('SELECT COUNT(*) as count FROM orders');
+    const ordersRow = await queryOne('SELECT COUNT(*) as count FROM orders');
     const totalOrders = ordersRow ? ordersRow.count : 0;
 
-    const custRow = queryOne(
+    const custRow = await queryOne(
       "SELECT COUNT(*) as count FROM users WHERE role = 'customer'"
     );
     const totalCustomers = custRow ? custRow.count : 0;
 
-    const lowStockRow = queryOne(
+    const lowStockRow = await queryOne(
       "SELECT COUNT(*) as count FROM products WHERE stock <= low_stock_threshold AND status = 'published'"
     );
     const lowStockCount = lowStockRow ? lowStockRow.count : 0;
 
-    const statusRows = queryAll('SELECT status, COUNT(*) as count FROM orders GROUP BY status');
+    const statusRows = await queryAll('SELECT status, COUNT(*) as count FROM orders GROUP BY status');
     const ordersByStatus = { pending: 0, processing: 0, shipped: 0, delivered: 0, cancelled: 0 };
     for (const r of statusRows) {
       if (ordersByStatus[r.status] !== undefined) ordersByStatus[r.status] = r.count;
       else if (r.status === 'refunded') ordersByStatus.cancelled += r.count;
     }
 
-    const recentOrders = queryAll('SELECT * FROM orders ORDER BY created_at DESC LIMIT 8').map(formatOrder);
+    const recentOrders = await Promise.all((await queryAll('SELECT * FROM orders ORDER BY created_at DESC LIMIT 8')).map(formatOrder));
 
     // Real 7-day revenue trend (+ previous 7 days for comparison), bucketed by server-local date
     const dayKey = (d) =>
@@ -122,7 +122,7 @@ export function registerAdminRoutes(router) {
     today.setHours(0, 0, 0, 0);
     const start = new Date(today);
     start.setDate(start.getDate() - 13);
-    const trendRows = queryAll(
+    const trendRows = await queryAll(
       "SELECT created_at, total FROM orders WHERE status NOT IN ('cancelled', 'refunded') AND created_at >= ?",
       [new Date(start.getTime() - 24 * 3600 * 1000).toISOString()]
     );
@@ -145,7 +145,7 @@ export function registerAdminRoutes(router) {
     const lastWeek = all14.slice(0, 7).reduce((s, d) => s + d.revenue, 0);
     const weekChange = lastWeek > 0 ? Math.round(((thisWeek - lastWeek) / lastWeek) * 1000) / 10 : null;
 
-    const topProducts = queryAll(`
+    const topProducts = (await queryAll(`
       SELECT p.id, p.name, p.sku, p.stock, p.price, p.sale_price,
              COALESCE(SUM(CASE WHEN o.status NOT IN ('cancelled','refunded') THEN oi.quantity ELSE 0 END), 0) as sold_count
       FROM products p
@@ -154,7 +154,7 @@ export function registerAdminRoutes(router) {
       GROUP BY p.id
       ORDER BY sold_count DESC, p.created_at DESC
       LIMIT 5
-    `).map((p) => ({
+    `)).map((p) => ({
       id: p.id,
       name: p.name,
       sku: p.sku,
@@ -177,8 +177,8 @@ export function registerAdminRoutes(router) {
     };
   }
 
-  router.get('/api/admin/dashboard', requireAdmin, async (req, res) => res.success(buildDashboard()));
-  router.get('/api/admin/stats', requireAdmin, async (req, res) => res.success(buildDashboard()));
+  router.get('/api/admin/dashboard', requireAdmin, async (req, res) => res.success(await buildDashboard()));
+  router.get('/api/admin/stats', requireAdmin, async (req, res) => res.success(await buildDashboard()));
 
   // --------------------------------------------------------------------------
   // 2. PRODUCTS MANAGEMENT
@@ -208,12 +208,12 @@ export function registerAdminRoutes(router) {
     sql += ' ORDER BY p.created_at DESC LIMIT ?';
     params.push(Number(limit) || 100);
 
-    const rows = queryAll(sql, params);
-    return res.success(rows.map(formatProduct));
+    const rows = await queryAll(sql, params);
+    return res.success(await Promise.all(rows.map(formatProduct)));
   });
 
   router.get('/api/admin/products/:id', requireAdmin, async (req, res) => {
-    const p = queryOne(
+    const p = await queryOne(
       `SELECT p.*, c.slug as category_slug 
        FROM products p 
        LEFT JOIN categories c ON p.category_id = c.id
@@ -221,7 +221,7 @@ export function registerAdminRoutes(router) {
       [req.params.id, req.params.id]
     );
     if (!p) return res.error('Product not found', 404);
-    return res.success(formatProduct(p));
+    return res.success(await formatProduct(p));
   });
 
   router.post('/api/admin/products', requireAdmin, async (req, res) => {
@@ -255,13 +255,13 @@ export function registerAdminRoutes(router) {
     // Resolve category id
     let catId = null;
     if (category) {
-      const cat = queryOne('SELECT id FROM categories WHERE slug = ? OR id = ? OR name = ?', [category, category, category]);
+      const cat = await queryOne('SELECT id FROM categories WHERE slug = ? OR id = ? OR name = ?', [category, category, category]);
       if (cat) catId = cat.id;
     }
 
     try {
-      transaction(() => {
-        execute(
+      await transaction(async () => {
+        await execute(
           `INSERT INTO products (
             id, category_id, sku, name, slug, description, price, sale_price,
             stock, low_stock_threshold, hanger_image, featured, is_new, status,
@@ -288,15 +288,16 @@ export function registerAdminRoutes(router) {
 
         // Product Images
         const imgList = Array.isArray(images) && images.length > 0 ? images : ['assets/products/girl.jpg'];
-        imgList.forEach((url, idx) => {
+        for (let idx = 0; idx < imgList.length; idx++) {
+          const url = imgList[idx];
           if (url && url.trim()) {
-            execute(
+            await execute(
               `INSERT INTO product_images (id, product_id, url, sort_order)
                VALUES (?, ?, ?, ?)`,
               [crypto.randomUUID(), productId, url.trim(), idx]
             );
           }
-        });
+        }
 
         // Variants (Colors & Sizes)
         const sizeList = Array.isArray(sizes) && sizes.length > 0 ? sizes : ['Standard'];
@@ -308,7 +309,7 @@ export function registerAdminRoutes(router) {
           const colImg = typeof col === 'object' ? col.image : null;
 
           for (const s of sizeList) {
-            execute(
+            await execute(
               `INSERT INTO product_variants (id, product_id, size, color_name, color_hex, sku, price, stock, image_url)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               [
@@ -330,13 +331,13 @@ export function registerAdminRoutes(router) {
         if (Array.isArray(tags)) {
           for (const t of tags) {
             const tagSlug = t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-            let tag = queryOne('SELECT id FROM tags WHERE slug = ?', [tagSlug]);
+            let tag = await queryOne('SELECT id FROM tags WHERE slug = ?', [tagSlug]);
             if (!tag) {
               const tagId = crypto.randomUUID();
-              execute('INSERT INTO tags (id, name, slug) VALUES (?, ?, ?)', [tagId, t, tagSlug]);
+              await execute('INSERT INTO tags (id, name, slug) VALUES (?, ?, ?)', [tagId, t, tagSlug]);
               tag = { id: tagId };
             }
-            execute(
+            await execute(
               'INSERT OR IGNORE INTO product_tags (product_id, tag_id) VALUES (?, ?)',
               [productId, tag.id]
             );
@@ -352,8 +353,8 @@ export function registerAdminRoutes(router) {
         details: { name, sku: productSku, price }
       });
 
-      const created = queryOne('SELECT * FROM products WHERE id = ?', [productId]);
-      return res.success(formatProduct(created), 201);
+      const created = await queryOne('SELECT * FROM products WHERE id = ?', [productId]);
+      return res.success(await formatProduct(created), 201);
     } catch (err) {
       return res.error(err.message, 400);
     }
@@ -361,7 +362,7 @@ export function registerAdminRoutes(router) {
 
   router.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
     const id = req.params.id;
-    const existing = queryOne('SELECT * FROM products WHERE id = ?', [id]);
+    const existing = await queryOne('SELECT * FROM products WHERE id = ?', [id]);
     if (!existing) return res.error('Product not found', 404);
 
     const {
@@ -385,15 +386,15 @@ export function registerAdminRoutes(router) {
 
     let catId = existing.category_id;
     if (category) {
-      const cat = queryOne('SELECT id FROM categories WHERE slug = ? OR id = ? OR name = ?', [category, category, category]);
+      const cat = await queryOne('SELECT id FROM categories WHERE slug = ? OR id = ? OR name = ?', [category, category, category]);
       if (cat) catId = cat.id;
     }
 
     const now = new Date().toISOString();
 
     try {
-      transaction(() => {
-        execute(
+      await transaction(async () => {
+        await execute(
           `UPDATE products SET
             category_id = ?,
             sku = ?,
@@ -429,22 +430,23 @@ export function registerAdminRoutes(router) {
 
         // Update images if provided
         if (Array.isArray(images) && images.length > 0) {
-          execute('DELETE FROM product_images WHERE product_id = ?', [id]);
-          images.forEach((url, idx) => {
+          await execute('DELETE FROM product_images WHERE product_id = ?', [id]);
+          for (let idx = 0; idx < images.length; idx++) {
+            const url = images[idx];
             if (url && url.trim()) {
-              execute(
+              await execute(
                 `INSERT INTO product_images (id, product_id, url, sort_order)
                  VALUES (?, ?, ?, ?)`,
                 [crypto.randomUUID(), id, url.trim(), idx]
               );
             }
-          });
+          }
         }
 
         // Update sizes / colors (variants) and tags when provided
         if (Array.isArray(sizes) || Array.isArray(colors)) {
-          const firstImg = queryOne('SELECT url FROM product_images WHERE product_id = ? ORDER BY sort_order ASC LIMIT 1', [id]);
-          syncVariants(
+          const firstImg = await queryOne('SELECT url FROM product_images WHERE product_id = ? ORDER BY sort_order ASC LIMIT 1', [id]);
+          await syncVariants(
             id,
             sku.trim(),
             salePrice ? Number(salePrice) : Number(price),
@@ -454,7 +456,7 @@ export function registerAdminRoutes(router) {
             firstImg ? firstImg.url : null
           );
         }
-        if (Array.isArray(tags)) syncTags(id, tags);
+        if (Array.isArray(tags)) await syncTags(id, tags);
       });
 
       logAudit({
@@ -465,8 +467,8 @@ export function registerAdminRoutes(router) {
         details: { name, sku, price, stock }
       });
 
-      const updated = queryOne('SELECT * FROM products WHERE id = ?', [id]);
-      return res.success(formatProduct(updated));
+      const updated = await queryOne('SELECT * FROM products WHERE id = ?', [id]);
+      return res.success(await formatProduct(updated));
     } catch (err) {
       return res.error(err.message, 400);
     }
@@ -474,14 +476,14 @@ export function registerAdminRoutes(router) {
 
   router.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
     const id = req.params.id;
-    const existing = queryOne('SELECT name, sku FROM products WHERE id = ?', [id]);
+    const existing = await queryOne('SELECT name, sku FROM products WHERE id = ?', [id]);
     if (!existing) return res.error('Product not found', 404);
 
-    transaction(() => {
-      execute('DELETE FROM product_images WHERE product_id = ?', [id]);
-      execute('DELETE FROM product_variants WHERE product_id = ?', [id]);
-      execute('DELETE FROM product_tags WHERE product_id = ?', [id]);
-      execute('DELETE FROM products WHERE id = ?', [id]);
+    await transaction(async () => {
+      await execute('DELETE FROM product_images WHERE product_id = ?', [id]);
+      await execute('DELETE FROM product_variants WHERE product_id = ?', [id]);
+      await execute('DELETE FROM product_tags WHERE product_id = ?', [id]);
+      await execute('DELETE FROM products WHERE id = ?', [id]);
     });
 
     logAudit({
@@ -497,7 +499,7 @@ export function registerAdminRoutes(router) {
 
   // Duplicate Product
   router.post('/api/admin/products/:id/duplicate', requireAdmin, async (req, res) => {
-    const p = queryOne('SELECT * FROM products WHERE id = ?', [req.params.id]);
+    const p = await queryOne('SELECT * FROM products WHERE id = ?', [req.params.id]);
     if (!p) return res.error('Source product not found', 404);
 
     const newId = `prod-${crypto.randomUUID().slice(0, 8)}`;
@@ -506,8 +508,8 @@ export function registerAdminRoutes(router) {
     const newSlug = `${p.slug}-copy-${Date.now().toString(36)}`;
     const now = new Date().toISOString();
 
-    transaction(() => {
-      execute(
+    await transaction(async () => {
+      await execute(
         `INSERT INTO products (
           id, category_id, sku, name, slug, description, price, sale_price,
           stock, low_stock_threshold, hanger_image, featured, is_new, status,
@@ -533,23 +535,23 @@ export function registerAdminRoutes(router) {
       );
 
       // Copy images
-      const images = queryAll('SELECT url, sort_order FROM product_images WHERE product_id = ?', [p.id]);
-      images.forEach((img) => {
-        execute(
+      const images = await queryAll('SELECT url, sort_order FROM product_images WHERE product_id = ?', [p.id]);
+      for (const img of images) {
+        await execute(
           'INSERT INTO product_images (id, product_id, url, sort_order) VALUES (?, ?, ?, ?)',
           [crypto.randomUUID(), newId, img.url, img.sort_order]
         );
-      });
+      }
 
       // Copy variants
-      const variants = queryAll('SELECT size, color_name, color_hex, price, stock, image_url FROM product_variants WHERE product_id = ?', [p.id]);
-      variants.forEach((v) => {
-        execute(
+      const variants = await queryAll('SELECT size, color_name, color_hex, price, stock, image_url FROM product_variants WHERE product_id = ?', [p.id]);
+      for (const v of variants) {
+        await execute(
           `INSERT INTO product_variants (id, product_id, size, color_name, color_hex, sku, price, stock, image_url)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [crypto.randomUUID(), newId, v.size, v.color_name, v.color_hex, `${newSku}-${v.size}-${v.color_name}`, v.price, v.stock, v.image_url]
         );
-      });
+      }
     });
 
     logAudit({
@@ -560,8 +562,8 @@ export function registerAdminRoutes(router) {
       details: { originalId: p.id, newSku }
     });
 
-    const copy = queryOne('SELECT * FROM products WHERE id = ?', [newId]);
-    return res.success(formatProduct(copy), 201);
+    const copy = await queryOne('SELECT * FROM products WHERE id = ?', [newId]);
+    return res.success(await formatProduct(copy), 201);
   });
 
   // Bulk Product Actions
@@ -571,17 +573,17 @@ export function registerAdminRoutes(router) {
       return res.error('Action and list of product IDs are required', 400);
     }
 
-    transaction(() => {
+    await transaction(async () => {
       for (const id of ids) {
         if (action === 'delete') {
-          execute('DELETE FROM product_images WHERE product_id = ?', [id]);
-          execute('DELETE FROM product_variants WHERE product_id = ?', [id]);
-          execute('DELETE FROM product_tags WHERE product_id = ?', [id]);
-          execute('DELETE FROM products WHERE id = ?', [id]);
+          await execute('DELETE FROM product_images WHERE product_id = ?', [id]);
+          await execute('DELETE FROM product_variants WHERE product_id = ?', [id]);
+          await execute('DELETE FROM product_tags WHERE product_id = ?', [id]);
+          await execute('DELETE FROM products WHERE id = ?', [id]);
         } else if (action === 'publish') {
-          execute("UPDATE products SET status = 'published' WHERE id = ?", [id]);
+          await execute("UPDATE products SET status = 'published' WHERE id = ?", [id]);
         } else if (action === 'unpublish' || action === 'draft') {
-          execute("UPDATE products SET status = 'draft' WHERE id = ?", [id]);
+          await execute("UPDATE products SET status = 'draft' WHERE id = ?", [id]);
         }
       }
     });
@@ -600,7 +602,7 @@ export function registerAdminRoutes(router) {
   // 3. CATEGORIES MANAGEMENT
   // --------------------------------------------------------------------------
   router.get('/api/admin/categories', requireAdmin, async (req, res) => {
-    const categories = queryAll(
+    const categories = await queryAll(
       `SELECT c.*, COUNT(p.id) as real_count 
        FROM categories c 
        LEFT JOIN products p ON p.category_id = c.id
@@ -622,11 +624,11 @@ export function registerAdminRoutes(router) {
     if (!name) return res.error('Category name is required', 400);
 
     const cleanSlug = (slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-')).trim();
-    const existing = queryOne('SELECT id FROM categories WHERE slug = ?', [cleanSlug]);
+    const existing = await queryOne('SELECT id FROM categories WHERE slug = ?', [cleanSlug]);
 
     if (existing) {
       // Update
-      execute(
+      await execute(
         'UPDATE categories SET name = ?, image = ?, description = ? WHERE id = ?',
         [name.trim(), image || null, description || null, existing.id]
       );
@@ -636,7 +638,7 @@ export function registerAdminRoutes(router) {
 
     // Insert
     const newId = `cat-${cleanSlug}`;
-    execute(
+    await execute(
       'INSERT INTO categories (id, name, slug, image, description, item_count, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
       [newId, name.trim(), cleanSlug, image || null, description || null, new Date().toISOString()]
     );
@@ -647,7 +649,7 @@ export function registerAdminRoutes(router) {
 
   router.delete('/api/admin/categories/:id', requireAdmin, async (req, res) => {
     const id = req.params.id;
-    execute('DELETE FROM categories WHERE id = ? OR slug = ?', [id, id]);
+    await execute('DELETE FROM categories WHERE id = ? OR slug = ?', [id, id]);
     logAudit({ userId: req.user.id, action: 'DELETE_CATEGORY', entityId: id });
     return res.success({ message: 'Category deleted successfully' });
   });
@@ -675,25 +677,25 @@ export function registerAdminRoutes(router) {
     sql += ' ORDER BY created_at DESC LIMIT ?';
     params.push(Number(limit) || 100);
 
-    const orders = queryAll(sql, params);
-    return res.success(orders.map(formatOrder));
+    const orders = await queryAll(sql, params);
+    return res.success(await Promise.all(orders.map(formatOrder)));
   });
 
   router.get('/api/admin/orders/:id', requireAdmin, async (req, res) => {
-    const order = queryOne('SELECT * FROM orders WHERE id = ? OR order_number = ?', [req.params.id, req.params.id]);
+    const order = await queryOne('SELECT * FROM orders WHERE id = ? OR order_number = ?', [req.params.id, req.params.id]);
     if (!order) return res.error('Order not found', 404);
-    return res.success(formatOrder(order));
+    return res.success(await formatOrder(order));
   });
 
   router.put('/api/admin/orders/:id/status', requireAdmin, async (req, res) => {
     const { status, note } = req.body || {};
     if (!status) return res.error('New status is required', 400);
 
-    const order = queryOne('SELECT id, order_number FROM orders WHERE id = ? OR order_number = ?', [req.params.id, req.params.id]);
+    const order = await queryOne('SELECT id, order_number FROM orders WHERE id = ? OR order_number = ?', [req.params.id, req.params.id]);
     if (!order) return res.error('Order not found', 404);
 
     try {
-      const updated = updateOrderStatus({
+      const updated = await updateOrderStatus({
         orderId: order.id,
         status,
         note: note || `Updated by admin (${req.user.email})`,
@@ -708,7 +710,7 @@ export function registerAdminRoutes(router) {
         details: { status, orderNumber: order.order_number }
       });
 
-      return res.success(formatOrder(updated));
+      return res.success(await formatOrder(updated));
     } catch (err) {
       return res.error(err.message, 400);
     }
@@ -718,13 +720,13 @@ export function registerAdminRoutes(router) {
     const { note, isCustomerVisible = false } = req.body || {};
     if (!note) return res.error('Note text is required', 400);
 
-    const order = queryOne('SELECT id FROM orders WHERE id = ? OR order_number = ?', [req.params.id, req.params.id]);
+    const order = await queryOne('SELECT id FROM orders WHERE id = ? OR order_number = ?', [req.params.id, req.params.id]);
     if (!order) return res.error('Order not found', 404);
 
     const noteId = crypto.randomUUID();
     const now = new Date().toISOString();
 
-    execute(
+    await execute(
       `INSERT INTO order_notes (id, order_id, user_id, note, is_customer_visible, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [noteId, order.id, req.user.id, note.trim(), isCustomerVisible ? 1 : 0, now]
@@ -738,18 +740,18 @@ export function registerAdminRoutes(router) {
   // --------------------------------------------------------------------------
   router.get('/api/admin/customers', requireAdmin, async (req, res) => {
     // 1. Logged in users
-    const users = queryAll("SELECT * FROM users WHERE role = 'customer' ORDER BY created_at DESC");
+    const users = await queryAll("SELECT * FROM users WHERE role = 'customer' ORDER BY created_at DESC");
 
     // Compute metrics for each user
-    const customers = users.map((u) => {
-      const stats = queryOne(
+    const customers = await Promise.all(users.map(async (u) => {
+      const stats = await queryOne(
         `SELECT COUNT(*) as ordersCount, COALESCE(SUM(total), 0) as totalSpent 
          FROM orders WHERE user_id = ? OR customer_email = ?`,
         [u.id, u.email]
       );
 
       // Latest address from customer_addresses or orders
-      const addr = queryOne(
+      const addr = await queryOne(
         `SELECT city, state FROM customer_addresses WHERE user_id = ? 
          UNION ALL 
          SELECT shipping_city as city, shipping_state as state FROM orders WHERE customer_email = ? 
@@ -767,10 +769,10 @@ export function registerAdminRoutes(router) {
         totalSpent: stats ? stats.totalSpent : 0,
         joinedDate: u.created_at ? new Date(u.created_at).toLocaleDateString() : 'Recent'
       };
-    });
+    }));
 
     // 2. Also capture guest customers from orders who haven't registered
-    const guestEmails = queryAll(`
+    const guestEmails = await queryAll(`
       SELECT customer_email, customer_name, customer_phone, shipping_city,
              COUNT(*) as ordersCount, SUM(total) as totalSpent, MIN(created_at) as joined
       FROM orders
@@ -798,7 +800,7 @@ export function registerAdminRoutes(router) {
   // 6. COUPONS MANAGEMENT
   // --------------------------------------------------------------------------
   router.get('/api/admin/coupons', requireAdmin, async (req, res) => {
-    const coupons = queryAll('SELECT * FROM coupons ORDER BY created_at DESC');
+    const coupons = await queryAll('SELECT * FROM coupons ORDER BY created_at DESC');
     return res.success(
       coupons.map((c) => ({
         id: c.id,
@@ -822,11 +824,11 @@ export function registerAdminRoutes(router) {
     }
 
     const cleanCode = code.trim().toUpperCase();
-    const existing = queryOne('SELECT id FROM coupons WHERE code = ?', [cleanCode]);
+    const existing = await queryOne('SELECT id FROM coupons WHERE code = ?', [cleanCode]);
     const now = new Date().toISOString();
 
     if (existing) {
-      execute(
+      await execute(
         `UPDATE coupons SET
           type = ?, value = ?, min_order = ?, max_discount = ?, usage_limit = ?,
           expiry = ?, active = ?
@@ -838,7 +840,7 @@ export function registerAdminRoutes(router) {
     }
 
     const newId = `coup-${crypto.randomUUID().slice(0, 8)}`;
-    execute(
+    await execute(
       `INSERT INTO coupons (
         id, code, description, type, value, min_order, max_discount,
         usage_limit, per_user_limit, used_count, expiry, active, created_at
@@ -864,7 +866,7 @@ export function registerAdminRoutes(router) {
 
   router.delete('/api/admin/coupons/:id', requireAdmin, async (req, res) => {
     const id = req.params.id;
-    execute('DELETE FROM coupons WHERE id = ? OR code = ?', [id, id]);
+    await execute('DELETE FROM coupons WHERE id = ? OR code = ?', [id, id]);
     logAudit({ userId: req.user.id, action: 'DELETE_COUPON', entityId: id });
     return res.success({ message: 'Coupon deleted successfully' });
   });
@@ -873,7 +875,7 @@ export function registerAdminRoutes(router) {
   // 7. REVIEWS MODERATION
   // --------------------------------------------------------------------------
   router.get('/api/admin/reviews', requireAdmin, async (req, res) => {
-    const reviews = queryAll(`
+    const reviews = await queryAll(`
       SELECT r.*, p.name as product_name 
       FROM reviews r
       LEFT JOIN products p ON p.id = r.product_id
@@ -900,14 +902,14 @@ export function registerAdminRoutes(router) {
     const { approved } = req.body || {};
     const id = req.params.id;
 
-    execute('UPDATE reviews SET approved = ? WHERE id = ?', [approved ? 1 : 0, id]);
+    await execute('UPDATE reviews SET approved = ? WHERE id = ?', [approved ? 1 : 0, id]);
     logAudit({ userId: req.user.id, action: 'MODERATE_REVIEW', entityId: id, details: { approved } });
     return res.success({ id, approved: Boolean(approved) });
   });
 
   router.delete('/api/admin/reviews/:id', requireAdmin, async (req, res) => {
     const id = req.params.id;
-    execute('DELETE FROM reviews WHERE id = ?', [id]);
+    await execute('DELETE FROM reviews WHERE id = ?', [id]);
     logAudit({ userId: req.user.id, action: 'DELETE_REVIEW', entityId: id });
     return res.success({ message: 'Review deleted successfully' });
   });
@@ -964,20 +966,20 @@ export function registerAdminRoutes(router) {
   });
 
   router.get('/api/admin/media', requireAdmin, async (req, res) => {
-    const rows = queryAll('SELECT * FROM media ORDER BY created_at DESC');
+    const rows = await queryAll('SELECT * FROM media ORDER BY created_at DESC');
     return res.success(rows);
   });
 
   router.delete('/api/admin/media/:id', requireAdmin, async (req, res) => {
     const id = req.params.id;
     // id may be a media row id or an uploads/<file> path (encoded)
-    let row = queryOne('SELECT * FROM media WHERE id = ? OR path = ?', [id, id]);
+    let row = await queryOne('SELECT * FROM media WHERE id = ? OR path = ?', [id, id]);
     const rel = row ? row.path : id;
     if (/^uploads\/[A-Za-z0-9._-]+$/.test(rel)) {
       const abs = path.join(config.rootDir, rel);
       if (fs.existsSync(abs)) fs.unlinkSync(abs);
     }
-    if (row) execute('DELETE FROM media WHERE id = ?', [row.id]);
+    if (row) await execute('DELETE FROM media WHERE id = ?', [row.id]);
     logAudit({ userId: req.user.id, action: 'DELETE_MEDIA', entityId: id });
     return res.success({ message: 'Media removed' });
   });
@@ -986,7 +988,7 @@ export function registerAdminRoutes(router) {
   // 9. HOMEPAGE EDITOR & SETTINGS
   // --------------------------------------------------------------------------
   router.get('/api/admin/homepage', requireAdmin, async (req, res) => {
-    const row = queryOne("SELECT value FROM settings WHERE key = 'homepage'");
+    const row = await queryOne("SELECT value FROM settings WHERE key = 'homepage'");
     let val = {};
     if (row) {
       try { val = JSON.parse(row.value); } catch (e) { val = {}; }
@@ -999,7 +1001,7 @@ export function registerAdminRoutes(router) {
     const jsonStr = JSON.stringify(data);
     const now = new Date().toISOString();
 
-    execute(
+    await execute(
       `INSERT INTO settings (key, value) VALUES ('homepage', ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
       [jsonStr]
@@ -1011,7 +1013,7 @@ export function registerAdminRoutes(router) {
 
   // Generic Settings (Key/Value JSON)
   router.get('/api/admin/settings', requireAdmin, async (req, res) => {
-    const rows = queryAll('SELECT key, value FROM settings');
+    const rows = await queryAll('SELECT key, value FROM settings');
     const out = {};
     for (const r of rows) {
       try {
@@ -1028,7 +1030,7 @@ export function registerAdminRoutes(router) {
     const data = req.body || {};
     const now = new Date().toISOString();
 
-    transaction(() => {
+    await transaction(async () => {
       // Group settings by tab category if provided
       const general = {};
       const currencyTax = {};
@@ -1062,14 +1064,14 @@ export function registerAdminRoutes(router) {
 
       for (const [key, obj] of updates) {
         if (Object.keys(obj).length > 0) {
-          const row = queryOne('SELECT value FROM settings WHERE key = ?', [key]);
+          const row = await queryOne('SELECT value FROM settings WHERE key = ?', [key]);
           let merged = obj;
           if (row) {
             try {
               merged = Object.assign(JSON.parse(row.value), obj);
             } catch (e) {}
           }
-          execute(
+          await execute(
             `INSERT INTO settings (key, value) VALUES (?, ?)
              ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
             [key, JSON.stringify(merged)]
@@ -1099,14 +1101,14 @@ export function registerAdminRoutes(router) {
       params.push(endDate);
     }
 
-    const salesByDay = queryAll(
+    const salesByDay = await queryAll(
       `SELECT SUBSTR(created_at, 1, 10) as date, COUNT(*) as orders, SUM(total) as revenue 
        FROM orders WHERE status NOT IN ('cancelled', 'refunded') ${dateClause}
        GROUP BY SUBSTR(created_at, 1, 10) ORDER BY date ASC`,
       params
     );
 
-    const salesByCategory = queryAll(
+    const salesByCategory = await queryAll(
       `SELECT c.name as category, COUNT(oi.id) as unitsSold, SUM(oi.total_price) as totalRevenue
        FROM order_items oi
        JOIN products p ON oi.product_id = p.id
@@ -1133,7 +1135,7 @@ export function registerAdminRoutes(router) {
       return res.error('New password must be at least 6 characters', 400);
     }
 
-    const user = queryOne('SELECT password_hash, salt FROM users WHERE id = ?', [req.user.id]);
+    const user = await queryOne('SELECT password_hash, salt FROM users WHERE id = ?', [req.user.id]);
     if (!user || !verifyPassword(currentPassword, user.password_hash, user.salt)) {
       return res.error('Incorrect current password', 400);
     }
@@ -1141,7 +1143,7 @@ export function registerAdminRoutes(router) {
     const { hash, salt } = hashPassword(newPassword);
     const now = new Date().toISOString();
 
-    execute(
+    await execute(
       'UPDATE users SET password_hash = ?, salt = ?, must_change_password = 0, updated_at = ? WHERE id = ?',
       [hash, salt, now, req.user.id]
     );
@@ -1157,13 +1159,13 @@ export function registerAdminRoutes(router) {
       return res.error('User ID and new password are required', 400);
     }
 
-    const targetUser = queryOne('SELECT id, email FROM users WHERE id = ?', [userId]);
+    const targetUser = await queryOne('SELECT id, email FROM users WHERE id = ?', [userId]);
     if (!targetUser) return res.error('User not found', 404);
 
     const { hash, salt } = hashPassword(newPassword);
     const now = new Date().toISOString();
 
-    execute(
+    await execute(
       'UPDATE users SET password_hash = ?, salt = ?, updated_at = ? WHERE id = ?',
       [hash, salt, now, userId]
     );
@@ -1176,7 +1178,7 @@ export function registerAdminRoutes(router) {
   // 12. AUDIT LOGS & EMAIL OUTBOX
   // --------------------------------------------------------------------------
   router.get('/api/admin/audit-logs', requireAdmin, async (req, res) => {
-    const logs = queryAll(`
+    const logs = await queryAll(`
       SELECT a.*, u.email as user_email 
       FROM audit_log a 
       LEFT JOIN users u ON a.user_id = u.id 
@@ -1186,7 +1188,7 @@ export function registerAdminRoutes(router) {
   });
 
   router.get('/api/admin/email-outbox', requireAdmin, async (req, res) => {
-    const emails = queryAll('SELECT * FROM email_outbox ORDER BY created_at DESC LIMIT 50');
+    const emails = await queryAll('SELECT * FROM email_outbox ORDER BY created_at DESC LIMIT 50');
     return res.success(emails);
   });
 }

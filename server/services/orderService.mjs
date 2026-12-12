@@ -16,8 +16,8 @@ function generateOrderNumber() {
 /**
  * Fetch settings for tax and shipping
  */
-function getStoreSettings() {
-  const rows = queryAll('SELECT key, value FROM settings');
+async function getStoreSettings() {
+  const rows = await queryAll('SELECT key, value FROM settings');
   const settings = {
     enableGst: true,
     gstPercentage: 5,
@@ -61,7 +61,7 @@ export async function createOrder({
     throw new Error('Customer full name, email, phone, and delivery address are required');
   }
 
-  const settings = getStoreSettings();
+  const settings = await getStoreSettings();
 
   // 1. Recalculate everything from DB (NEVER trust client prices!)
   let recalculatedSubtotal = 0;
@@ -72,7 +72,7 @@ export async function createOrder({
     const qty = parseInt(item.quantity, 10) || 1;
     if (qty <= 0) continue;
 
-    const product = queryOne(
+    const product = await queryOne(
       'SELECT id, name, sku, price, sale_price, stock, status FROM products WHERE id = ?',
       [productId]
     );
@@ -91,7 +91,7 @@ export async function createOrder({
     let itemSku = product.sku;
 
     if (item.selectedColor || item.selectedSize) {
-      const variant = queryOne(
+      const variant = await queryOne(
         `SELECT id, price, stock, sku FROM product_variants 
          WHERE product_id = ? AND (color_name = ? OR ? IS NULL) AND (size = ? OR ? IS NULL)`,
         [product.id, item.selectedColor || null, item.selectedColor || null, item.selectedSize || null, item.selectedSize || null]
@@ -163,12 +163,12 @@ export async function createOrder({
   const now = new Date().toISOString();
 
   // 6. Execute atomic creation inside ONE SQLite transaction
-  return transaction(() => {
+  return transaction(async () => {
     // A. Deduct stock for each item
     for (const item of verifiedItems) {
-      execute('UPDATE products SET stock = stock - ? WHERE id = ?', [item.quantity, item.productId]);
+      await execute('UPDATE products SET stock = stock - ? WHERE id = ?', [item.quantity, item.productId]);
       // Update variant stock if variant matches
-      execute(
+      await execute(
         `UPDATE product_variants SET stock = MAX(0, stock - ?) 
          WHERE product_id = ? AND (color_name = ? OR ? IS NULL) AND (size = ? OR ? IS NULL)`,
         [item.quantity, item.productId, item.selectedColor, item.selectedColor, item.selectedSize, item.selectedSize]
@@ -178,7 +178,7 @@ export async function createOrder({
     // B. Payment Provider Dispatch & Duplicate UTR Check
     if (transactionId && transactionId.trim()) {
       const cleanTx = transactionId.trim().toUpperCase();
-      const existingTx = queryOne(
+      const existingTx = await queryOne(
         'SELECT id FROM payments WHERE UPPER(transaction_id) = ?',
         [cleanTx]
       );
@@ -200,7 +200,7 @@ export async function createOrder({
     }
 
     // C. Insert Order
-    execute(
+    await execute(
       `INSERT INTO orders (
         id, order_number, user_id, customer_name, customer_email, customer_phone,
         shipping_address, shipping_city, shipping_state, shipping_pincode,
@@ -237,7 +237,7 @@ export async function createOrder({
 
     // D. Insert Order Items
     for (const item of verifiedItems) {
-      execute(
+      await execute(
         `INSERT INTO order_items (
           id, order_id, product_id, product_name, sku,
           unit_price, quantity, total_price, selected_size, selected_color, image_url
@@ -259,7 +259,7 @@ export async function createOrder({
     }
 
     // E. Insert Initial Note
-    execute(
+    await execute(
       `INSERT INTO order_notes (id, order_id, user_id, note, is_customer_visible, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [
@@ -273,7 +273,7 @@ export async function createOrder({
     );
 
     // F. Insert Payment Record
-    execute(
+    await execute(
       `INSERT INTO payments (
         id, order_id, provider, method, amount, currency, status, transaction_id, created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, 'INR', ?, ?, ?, ?)`,
@@ -292,7 +292,7 @@ export async function createOrder({
 
     // G. Record Coupon Usage
     if (validCouponObj) {
-      recordCouponUsage({
+      await recordCouponUsage({
         couponId: validCouponObj.id,
         orderId,
         userId,
@@ -349,13 +349,13 @@ const ALLOWED_STATUS_TRANSITIONS = {
   refunded: ['refunded']
 };
 
-export function updateOrderStatus({ orderId, status, note = '', userId = null }) {
+export async function updateOrderStatus({ orderId, status, note = '', userId = null }) {
   const validStatuses = ['pending', 'processing', 'shipped', 'delivered', 'return_requested', 'returned', 'cancelled', 'refunded'];
   if (!validStatuses.includes(status)) {
     throw new Error(`Invalid order status: ${status}`);
   }
 
-  const order = queryOne('SELECT * FROM orders WHERE id = ?', [orderId]);
+  const order = await queryOne('SELECT * FROM orders WHERE id = ?', [orderId]);
   if (!order) {
     throw new Error('Order not found');
   }
@@ -368,29 +368,29 @@ export function updateOrderStatus({ orderId, status, note = '', userId = null })
 
   const now = new Date().toISOString();
 
-  return transaction(() => {
+  return transaction(async () => {
     // If transitioning to cancelled, returned, or refunded from an active status: restore stock!
     if (['cancelled', 'returned', 'refunded'].includes(status) && !['cancelled', 'returned', 'refunded'].includes(prevStatus)) {
-      const items = queryAll('SELECT product_id, quantity FROM order_items WHERE order_id = ?', [orderId]);
+      const items = await queryAll('SELECT product_id, quantity FROM order_items WHERE order_id = ?', [orderId]);
       for (const item of items) {
         if (item.product_id) {
-          execute('UPDATE products SET stock = stock + ? WHERE id = ?', [item.quantity, item.product_id]);
+          await execute('UPDATE products SET stock = stock + ? WHERE id = ?', [item.quantity, item.product_id]);
         }
       }
     }
 
     // If delivered and was COD, mark payment as paid
     if (status === 'delivered' && order.payment_method === 'COD') {
-      execute("UPDATE orders SET payment_status = 'paid' WHERE id = ?", [orderId]);
-      execute("UPDATE payments SET status = 'paid', updated_at = ? WHERE order_id = ?", [now, orderId]);
+      await execute("UPDATE orders SET payment_status = 'paid' WHERE id = ?", [orderId]);
+      await execute("UPDATE payments SET status = 'paid', updated_at = ? WHERE order_id = ?", [now, orderId]);
     }
 
     // Update order
-    execute('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?', [status, now, orderId]);
+    await execute('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?', [status, now, orderId]);
 
     // Insert note
     const noteText = note || `Status changed from ${prevStatus} to ${status}`;
-    execute(
+    await execute(
       `INSERT INTO order_notes (id, order_id, user_id, note, is_customer_visible, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [crypto.randomUUID(), orderId, userId, noteText, 1, now]

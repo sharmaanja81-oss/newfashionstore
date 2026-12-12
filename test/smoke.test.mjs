@@ -78,12 +78,12 @@ function request(method, url, options = {}, cookies = '') {
 test('Full Backend Smoke Test Suite', async (t) => {
   // 1. Setup: Seed DB
   await t.test('Setup: Seed Database', async () => {
-    seedDatabase();
+    await seedDatabase({ force: true });
     // Ensure admin demo account password is reset to admin123 with must_change_password=1 for test isolation
     const { hash, salt } = hashPassword('admin123');
-    execute("UPDATE users SET password_hash = ?, salt = ?, must_change_password = 1 WHERE email = 'admin@anjali.com'", [hash, salt]);
+    await execute("UPDATE users SET password_hash = ?, salt = ?, must_change_password = 1 WHERE email = 'admin@anjali.com'", [hash, salt]);
 
-    const admin = queryOne("SELECT email, role, must_change_password FROM users WHERE role = 'admin'");
+    const admin = await queryOne("SELECT email, role, must_change_password FROM users WHERE role = 'admin'");
     assert.ok(admin, 'Admin must exist in DB');
     assert.strictEqual(admin.email, 'admin@anjali.com');
   });
@@ -210,7 +210,7 @@ test('Full Backend Smoke Test Suite', async (t) => {
 
   let createdOrderId = '';
   await t.test('Orders: Client price tampering is IGNORED; server recalculates true price', async () => {
-    const testProd = queryOne('SELECT id, price, sale_price, stock FROM products WHERE id = ?', ['prod-kurti-1']);
+    const testProd = await queryOne('SELECT id, price, sale_price, stock FROM products WHERE id = ?', ['prod-kurti-1']);
     const trueUnitPrice = testProd.sale_price !== null && testProd.sale_price !== undefined ? testProd.sale_price : testProd.price;
     const initialStock = testProd.stock;
 
@@ -254,13 +254,13 @@ test('Full Backend Smoke Test Suite', async (t) => {
     assert.strictEqual(order.discount, expectedDiscount);
 
     // Verify stock was decremented in database
-    const updatedProd = queryOne('SELECT stock FROM products WHERE id = ?', ['prod-kurti-1']);
+    const updatedProd = await queryOne('SELECT stock FROM products WHERE id = ?', ['prod-kurti-1']);
     assert.strictEqual(updatedProd.stock, initialStock - 2, 'Stock must be atomically decremented');
   });
 
   // 6. Orders: Automatic Stock Restoration on Cancel
   await t.test('Orders: Updating status to cancelled restores product stock in database', async () => {
-    const prodBefore = queryOne('SELECT stock FROM products WHERE id = ?', ['prod-kurti-1']);
+    const prodBefore = await queryOne('SELECT stock FROM products WHERE id = ?', ['prod-kurti-1']);
 
     const res = await request('PUT', `/api/admin/orders/${createdOrderId}/status`, {
       body: { status: 'cancelled', note: 'Customer requested cancellation' }
@@ -271,7 +271,7 @@ test('Full Backend Smoke Test Suite', async (t) => {
     assert.strictEqual(res.data.data.status, 'cancelled');
 
     // Verify stock was restored by 2!
-    const prodAfter = queryOne('SELECT stock FROM products WHERE id = ?', ['prod-kurti-1']);
+    const prodAfter = await queryOne('SELECT stock FROM products WHERE id = ?', ['prod-kurti-1']);
     assert.strictEqual(prodAfter.stock, prodBefore.stock + 2, 'Stock must be automatically restored upon order cancellation');
   });
 
@@ -414,7 +414,7 @@ test('Full Backend Smoke Test Suite', async (t) => {
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.data.ok, true);
 
-    const admin = queryOne('SELECT must_change_password FROM users WHERE role = ?', ['admin']);
+    const admin = await queryOne('SELECT must_change_password FROM users WHERE role = ?', ['admin']);
     assert.strictEqual(admin.must_change_password, 0, 'must_change_password must be set to 0');
   });
 
@@ -430,8 +430,8 @@ test('Full Backend Smoke Test Suite', async (t) => {
   // 11. Cleanup: Restore demo credentials so the UI login is always accessible
   await t.test('Cleanup: Restore demo credentials', async () => {
     const { hash, salt } = hashPassword('admin123');
-    execute("UPDATE users SET password_hash = ?, salt = ?, must_change_password = 0 WHERE email = 'admin@anjali.com'", [hash, salt]);
-    const admin = queryOne('SELECT email, password_hash, salt FROM users WHERE email = ?', ['admin@anjali.com']);
+    await execute("UPDATE users SET password_hash = ?, salt = ?, must_change_password = 0 WHERE email = 'admin@anjali.com'", [hash, salt]);
+    const admin = await queryOne('SELECT email, password_hash, salt FROM users WHERE email = ?', ['admin@anjali.com']);
     assert.strictEqual(verifyPassword('admin123', admin.password_hash, admin.salt), true, 'Demo password must be restored');
   });
 });

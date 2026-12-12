@@ -65,12 +65,12 @@ export function clearSessionCookie() {
 /**
  * Create a new user session
  */
-export function createSession(userId) {
+export async function createSession(userId) {
   const sessionId = crypto.randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
   const createdAt = new Date().toISOString();
 
-  execute(
+  await execute(
     'INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)',
     [sessionId, userId, expiresAt, createdAt]
   );
@@ -81,19 +81,19 @@ export function createSession(userId) {
 /**
  * Invalidate a session
  */
-export function deleteSession(sessionId) {
-  execute('DELETE FROM sessions WHERE id = ?', [sessionId]);
+export async function deleteSession(sessionId) {
+  await execute('DELETE FROM sessions WHERE id = ?', [sessionId]);
 }
 
 /**
  * Resolve user and session from request
  */
-export function getSessionUser(req) {
+export async function getSessionUser(req) {
   const cookies = parseCookies(req.headers.cookie);
   const sessionId = cookies.acc_session;
   if (!sessionId) return null;
 
-  const row = queryOne(
+  const row = await queryOne(
     `SELECT u.id, u.email, u.name, u.role, u.phone, u.must_change_password, s.expires_at, s.id as session_id
      FROM sessions s
      JOIN users u ON s.user_id = u.id
@@ -104,7 +104,7 @@ export function getSessionUser(req) {
   if (!row) return null;
 
   if (new Date(row.expires_at) < new Date()) {
-    deleteSession(sessionId);
+    await deleteSession(sessionId);
     return null;
   }
 

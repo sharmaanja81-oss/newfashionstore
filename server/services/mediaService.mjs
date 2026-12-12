@@ -77,7 +77,7 @@ export async function saveUploadedFile({ buffer, originalName = 'upload.jpg' }) 
   const mediaId = crypto.randomUUID();
   const createdAt = new Date().toISOString();
 
-  execute(
+  await execute(
     `INSERT INTO media (id, filename, original_name, path, mime_type, size, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [

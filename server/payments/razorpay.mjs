@@ -3,8 +3,8 @@ import { queryOne } from '../db.mjs';
 /**
  * Fetch Razorpay config from store settings
  */
-function getRazorpayConfig() {
-  const row = queryOne("SELECT value FROM settings WHERE key = 'payments'");
+async function getRazorpayConfig() {
+  const row = await queryOne("SELECT value FROM settings WHERE key = 'payments'");
   if (row) {
     try {
       const data = JSON.parse(row.value);
@@ -25,7 +25,7 @@ function getRazorpayConfig() {
  * Ready for future live credentials without rewriting order workflows.
  */
 export async function createPayment({ order, amount, customer }) {
-  const config = getRazorpayConfig();
+  const config = await getRazorpayConfig();
 
   if (!config.enabled || !config.keyId || !config.keySecret) {
     return {

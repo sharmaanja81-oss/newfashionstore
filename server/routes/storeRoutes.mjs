@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import { queryOne, queryAll, execute } from '../db.mjs';
 import { queueEmail } from '../services/emailService.mjs';
 
-function getSettingValue(key, fallback = {}) {
-  const row = queryOne('SELECT value FROM settings WHERE key = ?', [key]);
+async function getSettingValue(key, fallback = {}) {
+  const row = await queryOne('SELECT value FROM settings WHERE key = ?', [key]);
   if (!row) return fallback;
   try {
     return JSON.parse(row.value);
@@ -15,30 +15,30 @@ function getSettingValue(key, fallback = {}) {
 export function registerStoreRoutes(router) {
   // GET /api/settings/public
   router.get('/api/settings/public', async (req, res) => {
-    const general = getSettingValue('general', {
+    const general = await getSettingValue('general', {
       storeName: 'Anjali Creative Collection',
       storeTagline: 'Redefine Your Everyday Style',
       supportEmail: 'care@anjalicreative.com',
       supportPhone: '+91 98765 43210'
     });
-    const currencyTax = getSettingValue('currency_tax', {
+    const currencyTax = await getSettingValue('currency_tax', {
       currencySymbol: 'Rs.',
       currencyCode: 'INR',
       enableGst: true,
       gstPercentage: 5
     });
-    const shipping = getSettingValue('shipping', {
+    const shipping = await getSettingValue('shipping', {
       shippingFlatRate: 99,
       freeShippingThreshold: 999
     });
-    const payments = getSettingValue('payments', {
+    const payments = await getSettingValue('payments', {
       enableUpi: true,
       upiId: 'anjalicreative@upi',
       payeeName: 'Anjali Creative Collection',
       enableCod: true,
       enableRazorpay: false
     });
-    const homepage = getSettingValue('homepage', {
+    const homepage = await getSettingValue('homepage', {
       announcementText: 'Free Shipping On Orders Over Rs.999 | Easy Returns | COD Available'
     });
 
@@ -64,7 +64,7 @@ export function registerStoreRoutes(router) {
 
   // GET /api/homepage
   router.get('/api/homepage', async (req, res) => {
-    const hp = getSettingValue('homepage', {
+    const hp = await getSettingValue('homepage', {
       heroTitle: 'Redefine Your Everyday Style',
       heroSubtitle: 'Discover stylish, high-quality essentials made for comfort, confidence, and everyday wear. Anjali Creative Collection brings you outfits that fit your lifestyle effortlessly.',
       heroImage: 'assets/products/girl.jpg',
@@ -109,12 +109,12 @@ export function registerStoreRoutes(router) {
   // ------------------------------------------------------------------------
 
   // Helper to get or create cart
-  function getOrCreateUserCart(userId) {
-    let cart = queryOne('SELECT * FROM carts WHERE user_id = ?', [userId]);
+  async function getOrCreateUserCart(userId) {
+    let cart = await queryOne('SELECT * FROM carts WHERE user_id = ?', [userId]);
     if (!cart) {
       const cartId = crypto.randomUUID();
       const now = new Date().toISOString();
-      execute('INSERT INTO carts (id, user_id, updated_at) VALUES (?, ?, ?)', [cartId, userId, now]);
+      await execute('INSERT INTO carts (id, user_id, updated_at) VALUES (?, ?, ?)', [cartId, userId, now]);
       cart = { id: cartId, user_id: userId, updated_at: now };
     }
     return cart;
@@ -125,8 +125,8 @@ export function registerStoreRoutes(router) {
     if (!req.user) {
       return res.success({ items: [] });
     }
-    const cart = getOrCreateUserCart(req.user.id);
-    const items = queryAll(
+    const cart = await getOrCreateUserCart(req.user.id);
+    const items = (await queryAll(
       `SELECT ci.id, ci.product_id as productId, ci.quantity, ci.size as selectedSize, ci.color as selectedColor,
               p.name, p.price, p.sale_price as salePrice, p.stock as maxStock,
               COALESCE((SELECT url FROM product_images WHERE product_id = p.id LIMIT 1), 'assets/products/girl.jpg') as image
@@ -134,7 +134,7 @@ export function registerStoreRoutes(router) {
        JOIN products p ON ci.product_id = p.id
        WHERE ci.cart_id = ?`,
       [cart.id]
-    ).map((i) => ({
+    )).map((i) => ({
       ...i,
       price: i.salePrice !== null && i.salePrice !== undefined ? i.salePrice : i.price
     }));
@@ -146,7 +146,7 @@ export function registerStoreRoutes(router) {
   router.post('/api/cart/sync', async (req, res) => {
     if (!req.user) return res.error('Unauthorized', 401);
     const { items = [] } = req.body || {};
-    const cart = getOrCreateUserCart(req.user.id);
+    const cart = await getOrCreateUserCart(req.user.id);
 
     for (const item of items) {
       const productId = item.productId || item.id;
@@ -154,15 +154,15 @@ export function registerStoreRoutes(router) {
       const size = item.selectedSize || 'Standard';
       const color = item.selectedColor || 'Default';
 
-      const existing = queryOne(
+      const existing = await queryOne(
         'SELECT id, quantity FROM cart_items WHERE cart_id = ? AND product_id = ? AND size = ? AND color = ?',
         [cart.id, productId, size, color]
       );
 
       if (existing) {
-        execute('UPDATE cart_items SET quantity = quantity + ? WHERE id = ?', [qty, existing.id]);
+        await execute('UPDATE cart_items SET quantity = quantity + ? WHERE id = ?', [qty, existing.id]);
       } else {
-        execute(
+        await execute(
           'INSERT INTO cart_items (id, cart_id, product_id, quantity, size, color, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
           [crypto.randomUUID(), cart.id, productId, qty, size, color, new Date().toISOString()]
         );
@@ -178,18 +178,18 @@ export function registerStoreRoutes(router) {
     const { productId, quantity = 1, size = 'Standard', color = 'Default' } = req.body || {};
     if (!productId) return res.error('Product ID required', 400);
 
-    const cart = getOrCreateUserCart(req.user.id);
+    const cart = await getOrCreateUserCart(req.user.id);
     const qty = Math.max(1, parseInt(quantity, 10) || 1);
 
-    const existing = queryOne(
+    const existing = await queryOne(
       'SELECT id FROM cart_items WHERE cart_id = ? AND product_id = ? AND size = ? AND color = ?',
       [cart.id, productId, size, color]
     );
 
     if (existing) {
-      execute('UPDATE cart_items SET quantity = quantity + ? WHERE id = ?', [qty, existing.id]);
+      await execute('UPDATE cart_items SET quantity = quantity + ? WHERE id = ?', [qty, existing.id]);
     } else {
-      execute(
+      await execute(
         'INSERT INTO cart_items (id, cart_id, product_id, quantity, size, color, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [crypto.randomUUID(), cart.id, productId, qty, size, color, new Date().toISOString()]
       );
@@ -202,12 +202,12 @@ export function registerStoreRoutes(router) {
     if (!req.user) return res.error('Unauthorized', 401);
     const { quantity } = req.body || {};
     const qty = parseInt(quantity, 10);
-    const cart = getOrCreateUserCart(req.user.id);
+    const cart = await getOrCreateUserCart(req.user.id);
 
     if (qty <= 0) {
-      execute('DELETE FROM cart_items WHERE id = ? AND cart_id = ?', [req.params.id, cart.id]);
+      await execute('DELETE FROM cart_items WHERE id = ? AND cart_id = ?', [req.params.id, cart.id]);
     } else {
-      execute('UPDATE cart_items SET quantity = ? WHERE id = ? AND cart_id = ?', [qty, req.params.id, cart.id]);
+      await execute('UPDATE cart_items SET quantity = ? WHERE id = ? AND cart_id = ?', [qty, req.params.id, cart.id]);
     }
     return res.success({ message: 'Cart updated' });
   });
@@ -215,16 +215,16 @@ export function registerStoreRoutes(router) {
   // DELETE /api/cart/items/:id
   router.delete('/api/cart/items/:id', async (req, res) => {
     if (!req.user) return res.error('Unauthorized', 401);
-    const cart = getOrCreateUserCart(req.user.id);
-    execute('DELETE FROM cart_items WHERE id = ? AND cart_id = ?', [req.params.id, cart.id]);
+    const cart = await getOrCreateUserCart(req.user.id);
+    await execute('DELETE FROM cart_items WHERE id = ? AND cart_id = ?', [req.params.id, cart.id]);
     return res.success({ message: 'Item removed from cart' });
   });
 
   // DELETE /api/cart
   router.delete('/api/cart', async (req, res) => {
     if (!req.user) return res.error('Unauthorized', 401);
-    const cart = getOrCreateUserCart(req.user.id);
-    execute('DELETE FROM cart_items WHERE cart_id = ?', [cart.id]);
+    const cart = await getOrCreateUserCart(req.user.id);
+    await execute('DELETE FROM cart_items WHERE cart_id = ?', [cart.id]);
     return res.success({ message: 'Cart cleared' });
   });
 }

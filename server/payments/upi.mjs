@@ -3,8 +3,8 @@ import { queryOne } from '../db.mjs';
 /**
  * Fetch store UPI settings
  */
-function getUpiSettings() {
-  const row = queryOne("SELECT value FROM settings WHERE key = 'payments'");
+async function getUpiSettings() {
+  const row = await queryOne("SELECT value FROM settings WHERE key = 'payments'");
   if (row) {
     try {
       const data = JSON.parse(row.value);
@@ -26,12 +26,12 @@ function getUpiSettings() {
  * Manual UPI Provider with UTR Tracking
  */
 export async function createPayment({ order, amount, details = {} }) {
-  const { upiId, payeeName } = getUpiSettings();
+  const { upiId, payeeName } = await getUpiSettings();
   const transactionId = details.transactionId ? details.transactionId.trim().toUpperCase() : '';
 
   if (transactionId) {
     // Check for duplicate UTR
-    const existing = queryOne(
+    const existing = await queryOne(
       'SELECT id, order_id FROM payments WHERE transaction_id = ?',
       [transactionId]
     );
@@ -73,7 +73,7 @@ export async function verifyPayment({ payment, transactionId }) {
   }
 
   // Check duplicate
-  const existing = queryOne(
+  const existing = await queryOne(
     'SELECT id, order_id FROM payments WHERE transaction_id = ? AND id != ?',
     [cleanId, payment.id]
   );

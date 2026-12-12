@@ -10,7 +10,7 @@ export async function validateCoupon({ code, cartTotal = 0, email = '', userId =
   }
 
   const cleanCode = code.trim().toUpperCase();
-  const coupon = queryOne('SELECT * FROM coupons WHERE code = ?', [cleanCode]);
+  const coupon = await queryOne('SELECT * FROM coupons WHERE code = ?', [cleanCode]);
 
   if (!coupon) {
     return { valid: false, error: 'Invalid coupon code' };
@@ -45,7 +45,7 @@ export async function validateCoupon({ code, cartTotal = 0, email = '', userId =
 
   // Check Per-User Usage Limit
   if (email || userId) {
-    const userUsage = queryOne(
+    const userUsage = await queryOne(
       `SELECT COUNT(*) as count FROM coupon_usage 
        WHERE coupon_id = ? AND (email = ? OR (user_id IS NOT NULL AND user_id = ?))`,
       [coupon.id, email || '', userId || '']
@@ -88,8 +88,8 @@ export async function validateCoupon({ code, cartTotal = 0, email = '', userId =
 /**
  * Record usage of a coupon
  */
-export function recordCouponUsage({ couponId, orderId, userId, email, discountAmount }) {
-  execute(
+export async function recordCouponUsage({ couponId, orderId, userId, email, discountAmount }) {
+  await execute(
     `INSERT INTO coupon_usage (id, coupon_id, order_id, user_id, email, discount_amount, used_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
@@ -103,5 +103,5 @@ export function recordCouponUsage({ couponId, orderId, userId, email, discountAm
     ]
   );
 
-  execute('UPDATE coupons SET used_count = used_count + 1 WHERE id = ?', [couponId]);
+  await execute('UPDATE coupons SET used_count = used_count + 1 WHERE id = ?', [couponId]);
 }

@@ -4,11 +4,11 @@ import { execute } from '../db.mjs';
 /**
  * Log an administrative event to the audit_log table
  */
-export function logAudit({ userId = null, action, entityType = null, entityId = null, details = {}, ip = null }) {
+export async function logAudit({ userId = null, action, entityType = null, entityId = null, details = {}, ip = null }) {
   try {
     const id = crypto.randomUUID();
     const createdAt = new Date().toISOString();
-    execute(
+    await execute(
       `INSERT INTO audit_log (id, user_id, action, entity_type, entity_id, details, ip_address, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [

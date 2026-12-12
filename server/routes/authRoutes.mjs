@@ -24,7 +24,7 @@ export function registerAuthRoutes(router) {
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    const existing = queryOne('SELECT id FROM users WHERE email = ?', [cleanEmail]);
+    const existing = await queryOne('SELECT id FROM users WHERE email = ?', [cleanEmail]);
     if (existing) {
       return res.error('An account with this email already exists', 400);
     }
@@ -33,13 +33,13 @@ export function registerAuthRoutes(router) {
     const userId = crypto.randomUUID();
     const now = new Date().toISOString();
 
-    execute(
+    await execute(
       `INSERT INTO users (id, email, password_hash, salt, role, name, phone, must_change_password, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'customer', ?, ?, 0, ?, ?)`,
       [userId, cleanEmail, hash, salt, name.trim(), phone || null, now, now]
     );
 
-    const { sessionId } = createSession(userId);
+    const { sessionId } = await createSession(userId);
     res.setHeader('Set-Cookie', createSessionCookie(sessionId));
 
     return res.success({
@@ -66,13 +66,13 @@ export function registerAuthRoutes(router) {
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    const user = queryOne('SELECT * FROM users WHERE email = ?', [cleanEmail]);
+    const user = await queryOne('SELECT * FROM users WHERE email = ?', [cleanEmail]);
 
     if (!user || !verifyPassword(password, user.password_hash, user.salt)) {
       return res.error('Invalid email or password', 401);
     }
 
-    const { sessionId } = createSession(user.id);
+    const { sessionId } = await createSession(user.id);
     res.setHeader('Set-Cookie', createSessionCookie(sessionId));
 
     logAudit({
@@ -97,7 +97,7 @@ export function registerAuthRoutes(router) {
   // POST /api/auth/logout
   router.post('/api/auth/logout', async (req, res) => {
     if (req.user && req.user.sessionId) {
-      deleteSession(req.user.sessionId);
+      await deleteSession(req.user.sessionId);
     }
     res.setHeader('Set-Cookie', clearSessionCookie());
     return res.success({ message: 'Signed out successfully' });
@@ -126,7 +126,7 @@ export function registerAuthRoutes(router) {
       return res.error('New password must be at least 6 characters', 400);
     }
 
-    const user = queryOne('SELECT password_hash, salt FROM users WHERE id = ?', [req.user.id]);
+    const user = await queryOne('SELECT password_hash, salt FROM users WHERE id = ?', [req.user.id]);
     if (!user || !verifyPassword(currentPassword, user.password_hash, user.salt)) {
       return res.error('Current password is incorrect', 400);
     }
@@ -134,7 +134,7 @@ export function registerAuthRoutes(router) {
     const { hash, salt } = hashPassword(newPassword);
     const now = new Date().toISOString();
 
-    execute(
+    await execute(
       'UPDATE users SET password_hash = ?, salt = ?, must_change_password = 0, updated_at = ? WHERE id = ?',
       [hash, salt, now, req.user.id]
     );
@@ -152,7 +152,7 @@ export function registerAuthRoutes(router) {
   // GET /api/account
   router.get('/api/account', async (req, res) => {
     if (!req.user) return res.error('Unauthorized', 401);
-    const user = queryOne('SELECT id, name, email, phone, role, created_at FROM users WHERE id = ?', [req.user.id]);
+    const user = await queryOne('SELECT id, name, email, phone, role, created_at FROM users WHERE id = ?', [req.user.id]);
     return res.success({ profile: user });
   });
 
@@ -163,14 +163,14 @@ export function registerAuthRoutes(router) {
     if (!name) return res.error('Name is required', 400);
 
     const now = new Date().toISOString();
-    execute('UPDATE users SET name = ?, phone = ?, updated_at = ? WHERE id = ?', [name.trim(), phone || null, now, req.user.id]);
+    await execute('UPDATE users SET name = ?, phone = ?, updated_at = ? WHERE id = ?', [name.trim(), phone || null, now, req.user.id]);
     return res.success({ message: 'Profile updated' });
   });
 
   // Wishlist: GET /api/wishlist
   router.get('/api/wishlist', async (req, res) => {
     if (!req.user) return res.success({ items: [] });
-    const rows = queryAll('SELECT product_id FROM wishlists WHERE user_id = ?', [req.user.id]);
+    const rows = await queryAll('SELECT product_id FROM wishlists WHERE user_id = ?', [req.user.id]);
     return res.success({ items: rows.map(r => r.product_id) });
   });
 
@@ -180,12 +180,12 @@ export function registerAuthRoutes(router) {
     const { productId } = req.body || {};
     if (!productId) return res.error('Product ID required', 400);
 
-    const existing = queryOne('SELECT id FROM wishlists WHERE user_id = ? AND product_id = ?', [req.user.id, productId]);
+    const existing = await queryOne('SELECT id FROM wishlists WHERE user_id = ? AND product_id = ?', [req.user.id, productId]);
     if (existing) {
-      execute('DELETE FROM wishlists WHERE id = ?', [existing.id]);
+      await execute('DELETE FROM wishlists WHERE id = ?', [existing.id]);
       return res.success({ added: false, message: 'Removed from wishlist' });
     } else {
-      execute('INSERT INTO wishlists (id, user_id, product_id, created_at) VALUES (?, ?, ?, ?)', [
+      await execute('INSERT INTO wishlists (id, user_id, product_id, created_at) VALUES (?, ?, ?, ?)', [
         crypto.randomUUID(),
         req.user.id,
         productId,

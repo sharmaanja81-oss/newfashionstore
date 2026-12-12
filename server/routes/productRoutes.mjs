@@ -1,13 +1,13 @@
 import crypto from 'node:crypto';
 import { db, queryOne, queryAll, execute } from '../db.mjs';
 
-export function formatProduct(p) {
+export async function formatProduct(p) {
   if (!p) return null;
   // Fetch images
-  const images = queryAll(
+  const images = (await queryAll(
     'SELECT url FROM product_images WHERE product_id = ? ORDER BY sort_order ASC',
     [p.id]
-  ).map((img) => img.url);
+  )).map((img) => img.url);
 
   // If no images in product_images table, fallback
   if (images.length === 0) {
@@ -15,7 +15,7 @@ export function formatProduct(p) {
   }
 
   // Fetch variants (sizes & colors)
-  const variants = queryAll(
+  const variants = await queryAll(
     'SELECT id, size, color_name, color_hex, sku, price, stock, image_url FROM product_variants WHERE product_id = ?',
     [p.id]
   );
@@ -34,12 +34,12 @@ export function formatProduct(p) {
   const colors = Array.from(colorsMap.values());
 
   // Fetch tags
-  const tags = queryAll(
+  const tags = (await queryAll(
     `SELECT t.name, t.slug FROM tags t 
      JOIN product_tags pt ON pt.tag_id = t.id 
      WHERE pt.product_id = ?`,
     [p.id]
-  ).map((t) => t.slug);
+  )).map((t) => t.slug);
 
   return {
     id: p.id,
@@ -73,7 +73,7 @@ export function formatProduct(p) {
 export function registerProductRoutes(router) {
   // GET /api/categories
   router.get('/api/categories', async (req, res) => {
-    const categories = queryAll(
+    const categories = await queryAll(
       `SELECT c.*, COUNT(p.id) as real_count 
        FROM categories c 
        LEFT JOIN products p ON p.category_id = c.id AND p.status = 'published'
@@ -92,7 +92,7 @@ export function registerProductRoutes(router) {
 
   // GET /api/products/hanging-rack (Signature 3D Hanging Rack products)
   router.get('/api/products/hanging-rack', async (req, res) => {
-    const rows = queryAll(
+    const rows = await queryAll(
       `SELECT p.*, c.slug as category_slug 
        FROM products p 
        LEFT JOIN categories c ON p.category_id = c.id
@@ -100,7 +100,7 @@ export function registerProductRoutes(router) {
        ORDER BY (p.hanger_image IS NOT NULL AND p.hanger_image != '') DESC, p.featured DESC, p.created_at DESC
        LIMIT 10`
     );
-    return res.success(rows.map(formatProduct));
+    return res.success(await Promise.all(rows.map(formatProduct)));
   });
 
   // GET /api/products (Catalog listing with full filters)
@@ -202,7 +202,7 @@ export function registerProductRoutes(router) {
       sql += ' ORDER BY p.featured DESC, p.created_at DESC';
     }
 
-    const allMatches = queryAll(sql, params);
+    const allMatches = await queryAll(sql, params);
     const total = allMatches.length;
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -213,7 +213,7 @@ export function registerProductRoutes(router) {
     return res.json({
       ok: true,
       success: true,
-      data: paginated.map(formatProduct),
+      data: await Promise.all(paginated.map(formatProduct)),
       total,
       page: pageNum,
       totalPages: Math.ceil(total / limitNum) || 1
@@ -223,7 +223,7 @@ export function registerProductRoutes(router) {
   // GET /api/products/:slugOrId
   router.get('/api/products/:slugOrId', async (req, res) => {
     const param = req.params.slugOrId;
-    const product = queryOne(
+    const product = await queryOne(
       `SELECT p.*, c.slug as category_slug 
        FROM products p 
        LEFT JOIN categories c ON p.category_id = c.id
@@ -234,12 +234,12 @@ export function registerProductRoutes(router) {
     if (!product) {
       return res.error('Product not found', 404);
     }
-    return res.success(formatProduct(product));
+    return res.success(await formatProduct(product));
   });
 
   // GET /api/products/:id/reviews
   router.get('/api/products/:id/reviews', async (req, res) => {
-    const reviews = queryAll(
+    const reviews = await queryAll(
       `SELECT id, product_id, author_name as author, rating, title, comment, created_at as date, approved
        FROM reviews 
        WHERE product_id = ? AND approved = 1 
@@ -266,7 +266,7 @@ export function registerProductRoutes(router) {
     // Auto-approve if from logged-in customer or set to pending (0) for moderation
     const approved = req.user ? 1 : 0;
 
-    execute(
+    await execute(
       `INSERT INTO reviews (id, product_id, user_id, author_name, rating, title, comment, approved, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
@@ -283,12 +283,12 @@ export function registerProductRoutes(router) {
     );
 
     // Update product rating summary
-    const stats = queryOne(
+    const stats = await queryOne(
       'SELECT AVG(rating) as avg_rating, COUNT(*) as cnt FROM reviews WHERE product_id = ? AND approved = 1',
       [productId]
     );
     if (stats && stats.cnt > 0) {
-      execute(
+      await execute(
         'UPDATE products SET rating = ROUND(?, 1), review_count = ? WHERE id = ?',
         [stats.avg_rating, stats.cnt, productId]
       );

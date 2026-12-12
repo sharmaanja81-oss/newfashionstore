@@ -147,15 +147,15 @@ export function deepMerge(base, over) {
   return out;
 }
 
-export function getContent(page) {
+export async function getContent(page) {
   if (!DEFAULT_CONTENT[page]) return null;
-  const row = queryOne('SELECT value FROM homepage_content WHERE key = ?', [page]);
+  const row = await queryOne('SELECT value FROM homepage_content WHERE key = ?', [page]);
   let saved = {};
   if (row) {
     try { saved = JSON.parse(row.value); } catch (e) { saved = {}; }
   } else if (page === 'home') {
     // First time: carry over what the old 4-field homepage editor had saved
-    const legacyRow = queryOne("SELECT value FROM settings WHERE key = 'homepage'");
+    const legacyRow = await queryOne("SELECT value FROM settings WHERE key = 'homepage'");
     if (legacyRow) {
       try {
         const l = JSON.parse(legacyRow.value);
@@ -171,11 +171,11 @@ export function getContent(page) {
   return deepMerge(DEFAULT_CONTENT[page], saved);
 }
 
-export function saveContent(page, data) {
+export async function saveContent(page, data) {
   if (!DEFAULT_CONTENT[page]) throw new Error('Unknown page');
   if (!isObj(data)) throw new Error('Invalid content');
   const merged = deepMerge(DEFAULT_CONTENT[page], data);
-  execute(
+  await execute(
     `INSERT INTO homepage_content (key, value) VALUES (?, ?)
      ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
     [page, JSON.stringify(merged)]
@@ -183,14 +183,14 @@ export function saveContent(page, data) {
 
   // Keep the older settings.homepage record in sync (announcement bar etc.)
   if (page === 'home') {
-    const row = queryOne("SELECT value FROM settings WHERE key = 'homepage'");
+    const row = await queryOne("SELECT value FROM settings WHERE key = 'homepage'");
     let legacy = {};
     if (row) { try { legacy = JSON.parse(row.value); } catch (e) {} }
     legacy.announcementText = merged.announcementText;
     legacy.heroTitle = merged.hero.title.replace(/\*/g, '').replace(/\n/g, ' ');
     legacy.heroSubtitle = merged.hero.subtitle;
     legacy.heroImage = merged.hero.image;
-    execute(
+    await execute(
       `INSERT INTO settings (key, value) VALUES ('homepage', ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
       [JSON.stringify(legacy)]
@@ -246,16 +246,17 @@ const SEED_POSTS = [
   }
 ];
 
-export function seedBlogIfEmpty() {
-  const c = queryOne('SELECT COUNT(*) as c FROM blog_posts');
+export async function seedBlogIfEmpty() {
+  const c = await queryOne('SELECT COUNT(*) as c FROM blog_posts');
   if (c && c.c > 0) return;
   const now = Date.now();
-  SEED_POSTS.forEach((p, i) => {
+  for (let i = 0; i < SEED_POSTS.length; i++) {
+    const p = SEED_POSTS[i];
     const ts = new Date(now - i * 86400000).toISOString();
-    execute(
+    await execute(
       `INSERT INTO blog_posts (id, slug, title, category, badge_color, image, excerpt, content, author, status, published_at, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?)`,
       [crypto.randomUUID(), slugify(p.title), p.title, p.category, p.badge_color, p.image, p.excerpt, p.content, 'Anjali Creative Studio', ts, ts, ts]
     );
-  });
+  }
 }

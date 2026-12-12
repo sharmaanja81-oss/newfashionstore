@@ -4,11 +4,11 @@ import { execute } from '../db.mjs';
 /**
  * Queue an email in email_outbox table
  */
-export function queueEmail({ to, subject, html, text = '', metadata = {} }) {
+export async function queueEmail({ to, subject, html, text = '', metadata = {} }) {
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
 
-  execute(
+  await execute(
     `INSERT INTO email_outbox (id, to_email, subject, body_html, body_text, status, metadata, created_at)
      VALUES (?, ?, ?, ?, ?, 'queued', ?, ?)`,
     [id, to, subject, html, text, JSON.stringify(metadata), createdAt]

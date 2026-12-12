@@ -78,7 +78,7 @@ export class Router {
     req.query = Object.fromEntries(urlObj.searchParams.entries());
 
     // 4. Attach authenticated user session if present
-    req.user = getSessionUser(req);
+    req.user = await getSessionUser(req);
     req.cookies = parseCookies(req.headers.cookie);
 
     // 5. Match API Route

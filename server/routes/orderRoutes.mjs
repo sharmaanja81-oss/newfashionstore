@@ -2,9 +2,9 @@ import { queryOne, queryAll } from '../db.mjs';
 import { createOrder, updateOrderStatus } from '../services/orderService.mjs';
 import { rateLimit } from '../auth.mjs';
 
-export function formatOrder(order) {
+export async function formatOrder(order) {
   if (!order) return null;
-  const items = queryAll('SELECT * FROM order_items WHERE order_id = ?', [order.id]).map((i) => ({
+  const items = (await queryAll('SELECT * FROM order_items WHERE order_id = ?', [order.id])).map((i) => ({
     id: i.id,
     productId: i.product_id,
     name: i.product_name,
@@ -17,7 +17,7 @@ export function formatOrder(order) {
     image: i.image_url
   }));
 
-  const notes = queryAll(
+  const notes = await queryAll(
     'SELECT note, is_customer_visible, created_at FROM order_notes WHERE order_id = ? ORDER BY created_at ASC',
     [order.id]
   );
@@ -89,13 +89,13 @@ export function registerOrderRoutes(router) {
     if (!req.user) {
       return res.error('Unauthorized', 401);
     }
-    const orders = queryAll(
+    const orders = await queryAll(
       `SELECT * FROM orders 
        WHERE user_id = ? OR customer_email = ? 
        ORDER BY created_at DESC`,
       [req.user.id, req.user.email]
     );
-    return res.success(orders.map(formatOrder));
+    return res.success(await Promise.all(orders.map(formatOrder)));
   });
 
   // GET /api/orders/:orderNumber (Order lookup & tracking)
@@ -103,7 +103,7 @@ export function registerOrderRoutes(router) {
     const param = req.params.orderNumber;
     const phone = req.query.phone ? req.query.phone.trim() : null;
 
-    let order = queryOne(
+    let order = await queryOne(
       'SELECT * FROM orders WHERE order_number = ? OR id = ?',
       [param, param]
     );
@@ -120,7 +120,7 @@ export function registerOrderRoutes(router) {
       }
     }
 
-    return res.success(formatOrder(order));
+    return res.success(await formatOrder(order));
   });
 
   // POST /api/orders/:id/cancel (Customer cancels pending/processing order)
@@ -129,7 +129,7 @@ export function registerOrderRoutes(router) {
       return res.error('Unauthorized', 401);
     }
 
-    const order = queryOne(
+    const order = await queryOne(
       'SELECT * FROM orders WHERE (id = ? OR order_number = ?) AND (user_id = ? OR LOWER(customer_email) = LOWER(?))',
       [req.params.id, req.params.id, req.user.id, req.user.email]
     );
@@ -141,7 +141,7 @@ export function registerOrderRoutes(router) {
     }
 
     try {
-      const updated = updateOrderStatus({
+      const updated = await updateOrderStatus({
         orderId: order.id,
         status: 'cancelled',
         note: (req.body && req.body.reason) || 'Cancelled by customer',
@@ -159,7 +159,7 @@ export function registerOrderRoutes(router) {
       return res.error('Unauthorized', 401);
     }
 
-    const order = queryOne(
+    const order = await queryOne(
       'SELECT * FROM orders WHERE (id = ? OR order_number = ?) AND (user_id = ? OR LOWER(customer_email) = LOWER(?))',
       [req.params.id, req.params.id, req.user.id, req.user.email]
     );
@@ -171,7 +171,7 @@ export function registerOrderRoutes(router) {
     }
 
     try {
-      const updated = updateOrderStatus({
+      const updated = await updateOrderStatus({
         orderId: order.id,
         status: 'return_requested',
         note: (req.body && req.body.reason) || 'Return requested by customer',
