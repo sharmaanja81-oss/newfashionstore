@@ -250,7 +250,7 @@
           <!-- Left: Image Gallery & Zoom Box -->
           <div class="gallery-container">
             <div class="main-image-zoom-box" id="main-zoom-box">
-              <img id="main-product-img" src="assets/products/girl.jpg" alt="Product Image" />
+              <img id="main-product-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="visibility: hidden;" alt="Product Image" />
             </div>
             <div class="gallery-thumbs" id="gallery-thumbs-row">
               <!-- Dynamically populated -->
@@ -425,6 +425,7 @@
     const thumbsRow = document.getElementById('gallery-thumbs-row');
     let currentImage = product.images[0];
     mainImg.src = currentImage;
+    mainImg.style.visibility = 'visible';
 
     product.images.forEach((imgSrc, idx) => {
       const btn = document.createElement('button');

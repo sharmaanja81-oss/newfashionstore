@@ -97,7 +97,7 @@ export function registerAdminRoutes(router) {
     const totalOrders = ordersRow ? ordersRow.count : 0;
 
     const custRow = queryOne(
-      "SELECT COUNT(*) as count FROM (SELECT LOWER(email) as e FROM users WHERE role = 'customer' UNION SELECT LOWER(customer_email) FROM orders)"
+      "SELECT COUNT(*) as count FROM users WHERE role = 'customer'"
     );
     const totalCustomers = custRow ? custRow.count : 0;
 

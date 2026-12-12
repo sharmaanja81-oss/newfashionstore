@@ -191,7 +191,7 @@
   <!-- Scripts -->
   <script type="module">
     import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer, createProductCard, showToast } from './js/components.js';
-    import { getOrders, getWishlist, getProducts, getCurrentUser, loginUser, registerUser, logoutUser } from './js/api.js';
+    import { getMyOrders, getWishlist, getProducts, getCurrentUser, loginUser, registerUser, logoutUser } from './js/api.js';
 
     await renderAnnouncementBar();
     await renderHeader('account');
@@ -299,7 +299,7 @@
       });
 
       // Populate Orders
-      const { data: orders } = await getOrders();
+      const { data: orders } = await getMyOrders();
       const ordersContainer = document.getElementById('my-orders-list');
       if (!orders || orders.length === 0) {
         ordersContainer.innerHTML = '<p style="color: var(--text-muted);">You have not placed any orders yet.</p>';
@@ -308,15 +308,15 @@
           <div class="order-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
               <div>
-                <strong>${order.id}</strong>
+                <strong>${order.orderNumber || order.id}</strong>
                 <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 8px;">Placed on ${new Date(order.createdAt).toLocaleDateString()}</span>
               </div>
-              <span class="badge" style="background: var(--navy); color: #fff;">${order.status.toUpperCase()}</span>
+              <span class="badge" style="background: var(--navy); color: #fff;">${(order.status || 'pending').toUpperCase()}</span>
             </div>
             <div>
-              ${order.items.map(item => `
+              ${(order.items || []).map(item => `
                 <div style="display: flex; justify-content: space-between; font-size: 0.92rem; margin-bottom: 6px;">
-                  <span>${item.quantity} × ${item.name} (${item.selectedSize})</span>
+                  <span>${item.quantity} × ${item.name} (${item.selectedSize || 'Standard'})</span>
                   <span style="font-weight: 700;">Rs. ${item.price * item.quantity}</span>
                 </div>
               `).join('')}
@@ -331,17 +331,23 @@
 
       // Populate Wishlist
       const { data: wishlistIds } = await getWishlist();
-      document.getElementById('acc-wishlist-count').textContent = wishlistIds.length;
       const wishlistGrid = document.getElementById('my-wishlist-grid');
+      wishlistGrid.innerHTML = '';
 
-      if (wishlistIds.length === 0) {
+      if (!wishlistIds || wishlistIds.length === 0) {
+        document.getElementById('acc-wishlist-count').textContent = '0';
         wishlistGrid.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1;">Your wishlist is empty. Tap the heart on any product card to save items here!</p>';
       } else {
-        const { data: allProducts } = await getProducts();
-        const wishlistProducts = allProducts.filter(p => wishlistIds.includes(p.id));
-        wishlistProducts.forEach(p => {
-          wishlistGrid.appendChild(createProductCard(p));
-        });
+        const { data: allProducts } = await getProducts({ limit: 500 });
+        const wishlistProducts = (allProducts || []).filter(p => wishlistIds.includes(p.id));
+        document.getElementById('acc-wishlist-count').textContent = wishlistProducts.length;
+        if (wishlistProducts.length === 0) {
+          wishlistGrid.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1;">Your wishlist is empty. Tap the heart on any product card to save items here!</p>';
+        } else {
+          wishlistProducts.forEach(p => {
+            wishlistGrid.appendChild(createProductCard(p));
+          });
+        }
       }
     }
   </script>

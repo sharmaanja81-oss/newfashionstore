@@ -401,6 +401,18 @@ export async function getOrder(id) {
   return { success: false, ok: false, error: res.error };
 }
 
+export async function getMyOrders() {
+  const res = await apiFetch('/api/orders/my-orders');
+  if (res.ok) return { success: true, ok: true, data: Array.isArray(res.data) ? res.data : [] };
+  return { success: false, ok: false, error: res.error, data: [] };
+}
+
+export async function getMyOrder(id) {
+  const res = await apiFetch(`/api/orders/${encodeURIComponent(id)}`);
+  if (res.ok) return { success: true, ok: true, data: res.data };
+  return { success: false, ok: false, error: res.error };
+}
+
 export async function updateOrderStatus(orderId, status, note = '') {
   const res = await apiFetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
     method: 'PUT',

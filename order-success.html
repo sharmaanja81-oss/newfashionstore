@@ -184,7 +184,7 @@
   <!-- Scripts -->
   <script type="module">
     import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer } from './js/components.js';
-    import { getOrder } from './js/api.js';
+    import { getMyOrder } from './js/api.js';
 
     await renderAnnouncementBar();
     await renderHeader('home');
@@ -192,28 +192,38 @@
     initCartDrawer();
 
     const urlParams = new URLSearchParams(window.location.search);
-    const orderId = urlParams.get('orderId') || 'ORD-9481';
+    const orderId = urlParams.get('orderId');
 
-    const { data: order } = await getOrder(orderId);
+    const { data: order } = orderId ? await getMyOrder(orderId) : { data: null };
     if (order) {
-      document.getElementById('display-order-id').textContent = order.id;
-      document.getElementById('inv-address').innerHTML = `${order.customer.name}<br>${order.customer.address}, ${order.customer.city}, ${order.customer.state} - ${order.customer.pincode}<br>Phone: ${order.customer.phone}`;
-      document.getElementById('inv-payment').textContent = `${order.paymentMethod} (${order.paymentStatus}) - Ref: ${order.transactionId || 'N/A'}`;
-      document.getElementById('inv-total').textContent = `Rs. ${order.total}`;
+      document.getElementById('display-order-id').textContent = order.orderNumber || order.id;
+      const cust = order.customer || {};
+      document.getElementById('inv-address').innerHTML = `${cust.name || ''}<br>${cust.address || ''}, ${cust.city || ''}, ${cust.state || ''} - ${cust.pincode || ''}<br>Phone: ${cust.phone || ''}`;
+      document.getElementById('inv-payment').textContent = `${order.paymentMethod || 'N/A'} (${order.paymentStatus || 'pending'}) - Ref: ${order.transactionId || 'N/A'}`;
+      document.getElementById('inv-total').textContent = `Rs. ${order.total ?? 0}`;
 
       const itemsList = document.getElementById('inv-items-list');
-      itemsList.innerHTML = order.items.map(item => `
+      itemsList.innerHTML = (order.items || []).map(item => `
         <div style="display: flex; justify-content: space-between; font-size: 0.92rem; margin-bottom: 8px;">
-          <span>${item.quantity} × ${item.name} (${item.selectedSize} / ${item.selectedColor})</span>
+          <span>${item.quantity} × ${item.name} (${item.selectedSize || 'Standard'} / ${item.selectedColor || 'Default'})</span>
           <span style="font-weight: 700;">Rs. ${item.price * item.quantity}</span>
         </div>
       `).join('');
 
-      // Status progress
+      // Status progress & step highlights
+      const statusOrder = ['pending', 'processing', 'shipped', 'delivered'];
+      const stepIds = ['step-placed', 'step-processing', 'step-shipped', 'step-delivered'];
+      const currentIdx = Math.max(0, statusOrder.indexOf((order.status || 'pending').toLowerCase()));
       const progress = document.getElementById('timeline-progress');
-      if (order.status === 'processing') progress.style.width = '33%';
-      else if (order.status === 'shipped') progress.style.width = '66%';
-      else if (order.status === 'delivered') progress.style.width = '100%';
+      progress.style.width = `${Math.min(100, (currentIdx + 1) * 25)}%`;
+
+      stepIds.forEach((stepId, idx) => {
+        const el = document.getElementById(stepId);
+        if (!el) return;
+        el.classList.remove('completed', 'current');
+        if (idx < currentIdx) el.classList.add('completed');
+        else if (idx === currentIdx) el.classList.add('current');
+      });
     }
   </script>
 </body>
