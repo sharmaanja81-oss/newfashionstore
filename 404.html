@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page Not Found | Anjali Creative Collection</title>
+  
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/3d-effects.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <div id="announcement-bar-container"></div>
+  <div id="site-header-container"></div>
+
+  <main style="display: flex; align-items: center; justify-content: center; min-height: 60vh; text-align: center; padding: 60px 20px;">
+    <div style="max-width: 500px;">
+      <div style="font-size: 5rem; font-weight: 800; color: var(--navy); line-height: 1; margin-bottom: 16px;">
+        4<span style="color: var(--green);">0</span>4
+      </div>
+      <h2 style="margin-bottom: 12px;">This Style Has Wandered Off</h2>
+      <p style="margin-bottom: 28px;">The page you are looking for may have been moved, renamed, or is currently out of stock.</p>
+      <div style="display: flex; gap: 14px; justify-content: center;">
+        <a href="index.html" class="btn btn-primary btn-lg">Back to Home</a>
+        <a href="shop.html" class="btn btn-outline btn-lg">Shop Catalog</a>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer-container"></div>
+
+  <script type="module">
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer } from './js/components.js';
+    await renderAnnouncementBar();
+    await renderHeader('');
+    renderFooter();
+    initCartDrawer();
+  </script>
+</body>
+</html>

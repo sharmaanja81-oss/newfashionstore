@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Us | Anjali Creative Collection</title>
+  
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/3d-effects.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <div id="announcement-bar-container"></div>
+  <div id="site-header-container"></div>
+
+  <main id="about-root">
+    <!-- About Hero -->
+    <section class="section" style="background: linear-gradient(180deg, rgba(217, 211, 250, 0.3) 0%, var(--bg-page) 100%); padding: 60px 0;">
+      <div class="container text-center" style="max-width: 760px; margin: 0 auto; text-align: center;">
+        <span class="pill-badge" id="about-badge">Our Story</span>
+        <h1 id="about-title" style="font-size: 3rem; margin: 16px 0 20px;">Redefining Everyday Elegance with <span class="highlight-chip">Care</span></h1>
+        <p id="about-subtitle" style="font-size: 1.15rem; line-height: 1.7;">
+          Born out of a desire for effortless everyday dressing, Anjali Creative Collection blends traditional Indian craftsmanship with modern minimalist silhouettes.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div id="about-values" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px;"></div>
+
+        <!-- Extra custom sections added from admin -->
+        <div id="about-sections"></div>
+
+        <!-- Founder Quote -->
+        <div id="about-quote" style="margin-top: 70px; background: var(--navy); color: #fff; border-radius: var(--radius-xl); padding: 60px 48px; text-align: center; position: relative;">
+          <h2 id="about-quote-text" style="color: #fff; font-size: 2rem; margin-bottom: 16px;">"Fashion should feel like a gentle second skin, inspiring quiet confidence every single day."</h2>
+          <span id="about-quote-author" style="color: var(--mint); font-weight: 700; font-size: 1.1rem;">— Anjali Sharma, Creative Director</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer-container"></div>
+
+  <script type="module">
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer } from './js/components.js';
+    await renderAnnouncementBar();
+    await renderHeader('about');
+    renderFooter();
+    initCartDrawer();
+    import { getSiteContent, applyAboutContent } from './js/site-content.js';
+    applyAboutContent(await getSiteContent('about'));
+  </script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fashion &amp; Style Journal | Anjali Creative Collection</title>
+  
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/3d-effects.css" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <style>
+    .blog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 36px;
+      padding: 40px 0 80px;
+    }
+    .blog-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      transition: transform var(--transition-base), box-shadow var(--transition-base);
+    }
+    .blog-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-md);
+    }
+    .blog-thumb-wrap {
+      width: 100%;
+      height: 240px;
+      overflow: hidden;
+    }
+    .blog-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform var(--transition-base);
+    }
+    .blog-card:hover .blog-thumb-wrap img {
+      transform: scale(1.06);
+    }
+    .blog-content {
+      padding: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="announcement-bar-container"></div>
+  <div id="site-header-container"></div>
+
+  <main>
+    <div class="container">
+      <div style="padding-top: 40px;">
+        <span class="pill-badge" id="blog-badge">Style Journal</span>
+        <h1 id="blog-title" style="font-size: 2.8rem; margin-top: 8px;">The Style <span class="highlight-chip">Edit</span></h1>
+        <p id="blog-subtitle" style="color: var(--text-muted); max-width: 600px; margin-top: 8px;">Curated styling guides, sustainable fabric stories, and seasonal trend perspectives from our creative studio.</p>
+      </div>
+
+      <div class="blog-grid" id="blog-grid"></div>
+    </div>
+  </main>
+
+  <div id="site-footer-container"></div>
+
+  <script type="module">
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer } from './js/components.js';
+    await renderAnnouncementBar();
+    await renderHeader('blog');
+    renderFooter();
+    initCartDrawer();
+    import { getSiteContent, applyBlogHeader, renderBlogList } from './js/site-content.js';
+    const blogContent = await getSiteContent('blog');
+    applyBlogHeader(blogContent);
+    try {
+      const r = await fetch('/api/blog'); const j = await r.json();
+      renderBlogList(j.data || [], blogContent && blogContent.emptyText);
+    } catch (e) { renderBlogList([], 'Could not load articles. Please try again.'); }
+  </script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Account | Anjali Creative Collection</title>
+  
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/3d-effects.css" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <style>
+    .account-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 40px;
+      padding: 40px 0 80px;
+      align-items: start;
+    }
+    .account-sidebar {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+    .account-nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: left;
+      transition: all var(--transition-fast);
+      margin-bottom: 6px;
+    }
+    .account-nav-btn.active, .account-nav-btn:hover {
+      background: var(--mint-light);
+      color: var(--navy);
+      font-weight: 700;
+    }
+    .account-panel {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+    .account-tab-content {
+      display: none;
+    }
+    .account-tab-content.active {
+      display: block;
+    }
+    .order-card {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 20px;
+      background: var(--bg-subtle);
+    }
+    @media (max-width: 800px) {
+      .account-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="announcement-bar-container"></div>
+  <div id="site-header-container"></div>
+
+  <main>
+    <div class="container">
+      <div style="padding-top: 40px;">
+        <span class="pill-badge">Profile &amp; Orders</span>
+        <h1 style="font-size: 2.6rem; margin-top: 8px;">My <span class="highlight-chip">Account</span></h1>
+      </div>
+
+      <div class="account-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="account-sidebar">
+          <div style="text-align: center; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color);">
+            <div style="width: 64px; height: 64px; border-radius: 50%; background: var(--mint); color: var(--navy); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; margin: 0 auto 12px;">
+              P
+            </div>
+            <h4 style="margin-bottom: 4px;">Pooja Sharma</h4>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">pooja.sharma@example.com</span>
+          </div>
+
+          <button class="account-nav-btn active" data-tab="tab-orders">
+            📦 My Orders
+          </button>
+          <button class="account-nav-btn" data-tab="tab-wishlist">
+            ❤️ My Wishlist (<span id="acc-wishlist-count">0</span>)
+          </button>
+          <button class="account-nav-btn" data-tab="tab-address">
+            📍 Saved Addresses
+          </button>
+          <a href="admin/index.html" class="account-nav-btn" style="color: var(--green); margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+            ⚙️ Switch to Admin Portal
+          </a>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="account-panel">
+          <!-- TAB: ORDERS -->
+          <div class="account-tab-content active" id="tab-orders">
+            <h3 style="margin-bottom: 20px;">Order History &amp; Tracking</h3>
+            <div id="my-orders-list"></div>
+          </div>
+
+          <!-- TAB: WISHLIST -->
+          <div class="account-tab-content" id="tab-wishlist">
+            <h3 style="margin-bottom: 20px;">Your Saved Wishlist</h3>
+            <div class="products-grid" id="my-wishlist-grid"></div>
+          </div>
+
+          <!-- TAB: ADDRESSES -->
+          <div class="account-tab-content" id="tab-address">
+            <h3 style="margin-bottom: 20px;">Default Delivery Address</h3>
+            <div style="background: var(--bg-subtle); padding: 24px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+              <p><strong>Pooja Sharma</strong> (Home)</p>
+              <p style="color: var(--text-muted); margin: 6px 0;">B-204, Green Heights, Andheri West</p>
+              <p style="color: var(--text-muted);">Mumbai, Maharashtra - 400053</p>
+              <p style="color: var(--text-muted); margin-top: 6px;">Phone: +91 98234 56789</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer-container"></div>
+
+  <!-- Scripts -->
+  <script type="module">
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer, createProductCard } from './js/components.js';
+    import { getOrders, getWishlist, getProducts } from './js/api.js';
+
+    await renderAnnouncementBar();
+    await renderHeader('account');
+    renderFooter();
+    initCartDrawer();
+
+    // Check hash for wishlist
+    if (window.location.hash === '#wishlist') {
+      document.querySelectorAll('.account-nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.account-tab-content').forEach(c => c.classList.remove('active'));
+      document.querySelector('[data-tab="tab-wishlist"]').classList.add('active');
+      document.getElementById('tab-wishlist').classList.add('active');
+    }
+
+    // Tab buttons
+    document.querySelectorAll('.account-nav-btn[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.account-nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.account-tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Populate Orders
+    const { data: orders } = await getOrders();
+    const ordersContainer = document.getElementById('my-orders-list');
+    ordersContainer.innerHTML = orders.map(order => `
+      <div class="order-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+          <div>
+            <strong>${order.id}</strong>
+            <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 8px;">Placed on ${new Date(order.createdAt).toLocaleDateString()}</span>
+          </div>
+          <span class="badge" style="background: var(--navy); color: #fff;">${order.status.toUpperCase()}</span>
+        </div>
+        <div>
+          ${order.items.map(item => `
+            <div style="display: flex; justify-content: space-between; font-size: 0.92rem; margin-bottom: 6px;">
+              <span>${item.quantity} × ${item.name} (${item.selectedSize})</span>
+              <span style="font-weight: 700;">Rs. ${item.price * item.quantity}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 14px; border-top: 1px solid var(--border-color); padding-top: 10px; font-weight: 800;">
+          <span>Total: Rs. ${order.total}</span>
+          <a href="order-success.html?orderId=${order.id}" class="btn btn-outline btn-sm">View Status &rarr;</a>
+        </div>
+      </div>
+    `).join('');
+
+    // Populate Wishlist
+    const { data: wishlistIds } = await getWishlist();
+    document.getElementById('acc-wishlist-count').textContent = wishlistIds.length;
+    const wishlistGrid = document.getElementById('my-wishlist-grid');
+
+    if (wishlistIds.length === 0) {
+      wishlistGrid.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1;">Your wishlist is empty. Tap the heart on any product card to save items here!</p>';
+    } else {
+      const { data: allProducts } = await getProducts();
+      const wishlistProducts = allProducts.filter(p => wishlistIds.includes(p.id));
+      wishlistProducts.forEach(p => {
+        wishlistGrid.appendChild(createProductCard(p));
+      });
+    }
+  </script>
+</body>
+</html>

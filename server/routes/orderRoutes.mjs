@@ -1,0 +1,121 @@
+import { queryOne, queryAll } from '../db.mjs';
+import { createOrder } from '../services/orderService.mjs';
+import { rateLimit } from '../auth.mjs';
+
+export function formatOrder(order) {
+  if (!order) return null;
+  const items = queryAll('SELECT * FROM order_items WHERE order_id = ?', [order.id]).map((i) => ({
+    id: i.id,
+    productId: i.product_id,
+    name: i.product_name,
+    sku: i.sku,
+    price: i.unit_price,
+    quantity: i.quantity,
+    total: i.total_price,
+    selectedSize: i.selected_size,
+    selectedColor: i.selected_color,
+    image: i.image_url
+  }));
+
+  const notes = queryAll(
+    'SELECT note, is_customer_visible, created_at FROM order_notes WHERE order_id = ? ORDER BY created_at ASC',
+    [order.id]
+  );
+
+  return {
+    id: order.id,
+    orderNumber: order.order_number,
+    createdAt: order.created_at,
+    updatedAt: order.updated_at,
+    customer: {
+      name: order.customer_name,
+      email: order.customer_email,
+      phone: order.customer_phone,
+      address: order.shipping_address,
+      city: order.shipping_city,
+      state: order.shipping_state,
+      pincode: order.shipping_pincode
+    },
+    items,
+    subtotal: order.subtotal,
+    discount: order.discount,
+    couponCode: order.coupon_code || '',
+    shipping: order.shipping,
+    gst: order.gst,
+    total: order.total,
+    paymentMethod: order.payment_method,
+    paymentStatus: order.payment_status,
+    transactionId: order.transaction_id || '',
+    status: order.status,
+    statusHistory: notes.map((n) => ({
+      status: order.status,
+      time: n.created_at,
+      note: n.note
+    }))
+  };
+}
+
+export function registerOrderRoutes(router) {
+  // POST /api/orders (Place new order)
+  router.post('/api/orders', async (req, res) => {
+    const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+    if (!rateLimit(`checkout:${ip}`, 20, 60)) {
+      return res.error('Too many checkout requests. Please wait a moment.', 429);
+    }
+
+    const { customer, items, couponCode, paymentMethod, transactionId } = req.body || {};
+
+    try {
+      const order = await createOrder({
+        userId: req.user ? req.user.id : null,
+        customer,
+        items,
+        couponCode,
+        paymentMethod: paymentMethod || 'UPI',
+        transactionId: transactionId || ''
+      });
+      return res.success(order);
+    } catch (err) {
+      return res.error(err.message, 400);
+    }
+  });
+
+  // GET /api/orders/my-orders (Customer's own orders)
+  router.get('/api/orders/my-orders', async (req, res) => {
+    if (!req.user) {
+      return res.error('Unauthorized', 401);
+    }
+    const orders = queryAll(
+      `SELECT * FROM orders 
+       WHERE user_id = ? OR customer_email = ? 
+       ORDER BY created_at DESC`,
+      [req.user.id, req.user.email]
+    );
+    return res.success(orders.map(formatOrder));
+  });
+
+  // GET /api/orders/:orderNumber (Order lookup & tracking)
+  router.get('/api/orders/:orderNumber', async (req, res) => {
+    const param = req.params.orderNumber;
+    const phone = req.query.phone ? req.query.phone.trim() : null;
+
+    let order = queryOne(
+      'SELECT * FROM orders WHERE order_number = ? OR id = ?',
+      [param, param]
+    );
+
+    if (!order) {
+      return res.error('Order not found', 404);
+    }
+
+    if (phone) {
+      const cleanReqPhone = phone.replace(/\D/g, '');
+      const cleanOrderPhone = (order.customer_phone || '').replace(/\D/g, '');
+      if (cleanReqPhone && cleanOrderPhone && !cleanOrderPhone.endsWith(cleanReqPhone)) {
+        return res.error('Phone number does not match order record', 403);
+      }
+    }
+
+    return res.success(formatOrder(order));
+  });
+}

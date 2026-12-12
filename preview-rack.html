@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hanging Rack Signature Feature | Anjali Creative Collection</title>
+  
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/3d-effects.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body style="background: var(--bg-page);">
+
+  <div id="announcement-bar-container"></div>
+  <div id="site-header-container"></div>
+
+  <main style="padding-top: 20px;">
+    <!-- SIGNATURE 3D HANGING RACK SECTION -->
+    <section class="hanging-rack-section" id="hanging-rack-container" style="min-height: 520px;">
+      <!-- Populated dynamically by js/hanging-rack.js -->
+    </section>
+  </main>
+
+  <div id="site-footer-container"></div>
+
+  <script type="module">
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer } from './js/components.js';
+    import { renderHangingRack } from './js/hanging-rack.js';
+
+    await renderAnnouncementBar();
+    await renderHeader('home');
+    renderFooter();
+    initCartDrawer();
+    await renderHangingRack('hanging-rack-container');
+  </script>
+</body>
+</html>

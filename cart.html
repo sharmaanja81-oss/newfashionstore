@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopping Cart | Anjali Creative Collection</title>
+  
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/3d-effects.css" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <style>
+    .cart-page-layout {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 48px;
+      padding: 40px 0 80px;
+      align-items: start;
+    }
+    .cart-items-panel {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+    .cart-table-row {
+      display: grid;
+      grid-template-columns: 90px 1.5fr 110px 100px 40px;
+      gap: 20px;
+      align-items: center;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .cart-table-row:last-child {
+      border-bottom: none;
+    }
+    .cart-row-thumb {
+      width: 90px;
+      aspect-ratio: 3 / 4;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+      background: var(--bg-subtle);
+    }
+    .summary-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: calc(var(--header-height) + 20px);
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+    .summary-row.total-row {
+      border-top: 1px solid var(--border-color);
+      padding-top: 16px;
+      margin-top: 18px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .coupon-box {
+      display: flex;
+      gap: 10px;
+      margin: 20px 0;
+    }
+    .coupon-input {
+      flex: 1;
+      padding: 12px 18px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-color);
+      text-transform: uppercase;
+      font-weight: 600;
+      outline: none;
+    }
+    .coupon-input:focus {
+      border-color: var(--navy);
+    }
+    .quick-coupons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .quick-coupon-pill {
+      background: var(--mint-light);
+      color: var(--navy);
+      border: 1px dashed var(--green);
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @media (max-width: 900px) {
+      .cart-page-layout {
+        grid-template-columns: 1fr;
+      }
+      .cart-table-row {
+        grid-template-columns: 70px 1fr auto;
+        gap: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="announcement-bar-container"></div>
+  <div id="site-header-container"></div>
+
+  <main>
+    <div class="container">
+      <div style="padding-top: 40px;">
+        <span class="pill-badge">Your Bag</span>
+        <h1 style="font-size: 2.6rem; margin-top: 8px;">Shopping <span class="highlight-chip">Cart</span></h1>
+      </div>
+
+      <div class="cart-page-layout" id="cart-content-layout">
+        <!-- Left: Cart Items List -->
+        <div class="cart-items-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+            <h3 style="font-size: 1.25rem;">Items in Your Bag (<span id="cart-items-count">0</span>)</h3>
+            <button class="btn btn-outline btn-sm" id="btn-clear-cart" style="padding: 4px 14px; font-size: 0.82rem;">Clear Bag</button>
+          </div>
+
+          <div id="cart-rows-container">
+            <!-- Dynamic rows -->
+          </div>
+
+          <div style="margin-top: 28px;">
+            <a href="shop.html" class="btn btn-outline">&larr; Continue Shopping</a>
+          </div>
+        </div>
+
+        <!-- Right: Order Summary -->
+        <div class="summary-card">
+          <h3 style="font-size: 1.35rem; margin-bottom: 20px;">Order Summary</h3>
+
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span id="summary-subtotal" style="font-weight: 700; color: var(--navy);">Rs. 0</span>
+          </div>
+
+          <div class="summary-row" id="discount-row" style="display: none; color: var(--green);">
+            <span>Coupon Discount (<strong id="applied-coupon-code"></strong>)</span>
+            <span id="summary-discount">-Rs. 0</span>
+          </div>
+
+          <div class="summary-row">
+            <span>Estimated Shipping</span>
+            <span id="summary-shipping">Rs. 99</span>
+          </div>
+
+          <div class="summary-row">
+            <span>Estimated GST (5%)</span>
+            <span id="summary-gst">Rs. 0</span>
+          </div>
+
+          <!-- Coupon Input Form -->
+          <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+            <label style="font-size: 0.88rem; font-weight: 700; color: var(--navy);">Have a Promo Code?</label>
+            <div class="coupon-box">
+              <input type="text" id="coupon-code-input" class="coupon-input" placeholder="e.g. WELCOME10" />
+              <button class="btn btn-primary btn-sm" id="btn-apply-coupon">Apply</button>
+            </div>
+            <div id="coupon-message" style="font-size: 0.85rem; margin-bottom: 12px; display: none;"></div>
+
+            <!-- Quick click test coupons -->
+            <div class="quick-coupons">
+              <span class="quick-coupon-pill" data-code="WELCOME10">WELCOME10 (10% off)</span>
+              <span class="quick-coupon-pill" data-code="FLAT200">FLAT200 (Rs.200 off)</span>
+              <span class="quick-coupon-pill" data-code="FREESHIP">FREESHIP</span>
+            </div>
+          </div>
+
+          <!-- Total Row -->
+          <div class="summary-row total-row">
+            <span>Grand Total</span>
+            <span id="summary-grand-total" style="color: var(--green);">Rs. 0</span>
+          </div>
+
+          <a href="checkout.html" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 24px;" id="btn-checkout">
+            Proceed to Checkout &rarr;
+          </a>
+        </div>
+      </div>
+
+      <!-- Empty Cart Screen -->
+      <div id="empty-cart-view" style="display: none; text-align: center; padding: 100px 20px;">
+        <div style="width: 90px; height: 90px; border-radius: 50%; background: var(--mint); display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path></svg>
+        </div>
+        <h2 style="margin-bottom: 12px;">Your shopping bag is empty</h2>
+        <p style="max-width: 440px; margin: 0 auto 32px;">You haven't added any outfits yet. Explore our latest everyday essentials.</p>
+        <a href="shop.html" class="btn btn-primary btn-lg">Start Shopping &rarr;</a>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer-container"></div>
+
+  <!-- Scripts -->
+  <script type="module">
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer, showToast } from './js/components.js';
+    import { getCart, updateCartItem, removeFromCart, clearCart, validateCoupon, getSettings } from './js/api.js';
+
+    await renderAnnouncementBar();
+    await renderHeader('cart');
+    renderFooter();
+    initCartDrawer();
+
+    let appliedDiscount = 0;
+    let appliedCode = '';
+
+    async function refreshCart() {
+      const { data: cart } = await getCart();
+      const { data: settings } = await getSettings();
+
+      const layout = document.getElementById('cart-content-layout');
+      const emptyView = document.getElementById('empty-cart-view');
+      const rowsContainer = document.getElementById('cart-rows-container');
+      const countEl = document.getElementById('cart-items-count');
+
+      if (!cart || cart.length === 0) {
+        layout.style.display = 'none';
+        emptyView.style.display = 'block';
+        return;
+      }
+
+      layout.style.display = 'grid';
+      emptyView.style.display = 'none';
+
+      const totalItems = cart.reduce((sum, i) => sum + i.quantity, 0);
+      countEl.textContent = totalItems;
+
+      let subtotal = 0;
+      rowsContainer.innerHTML = '';
+
+      cart.forEach(item => {
+        const itemLineTotal = item.price * item.quantity;
+        subtotal += itemLineTotal;
+
+        const row = document.createElement('div');
+        row.className = 'cart-table-row';
+        row.innerHTML = `
+          <img src="${item.image}" alt="${item.name}" class="cart-row-thumb" />
+          <div>
+            <h4 style="font-size: 1.05rem; margin-bottom: 4px;">
+              <a href="product.html?id=${item.productId}">${item.name}</a>
+            </h4>
+            <div style="font-size: 0.85rem; color: var(--text-muted);">
+              Size: <strong>${item.selectedSize}</strong> | Color: <strong>${item.selectedColor}</strong>
+            </div>
+            <div style="font-size: 0.95rem; font-weight: 700; color: var(--navy); margin-top: 4px;">
+              Rs. ${item.price}
+            </div>
+          </div>
+          <div>
+            <div class="qty-stepper">
+              <button class="qty-btn btn-dec" data-id="${item.id}">-</button>
+              <span class="qty-val">${item.quantity}</span>
+              <button class="qty-btn btn-inc" data-id="${item.id}">+</button>
+            </div>
+          </div>
+          <div style="font-weight: 800; font-size: 1.1rem; color: var(--green);">
+            Rs. ${itemLineTotal}
+          </div>
+          <div>
+            <button class="btn-remove-item" data-id="${item.id}" title="Remove item">✕</button>
+          </div>
+        `;
+
+        row.querySelector('.btn-dec').addEventListener('click', () => {
+          updateCartItem(item.id, item.quantity - 1).then(refreshCart);
+        });
+        row.querySelector('.btn-inc').addEventListener('click', () => {
+          updateCartItem(item.id, item.quantity + 1).then(refreshCart);
+        });
+        row.querySelector('.btn-remove-item').addEventListener('click', () => {
+          removeFromCart(item.id).then(refreshCart);
+        });
+
+        rowsContainer.appendChild(row);
+      });
+
+      // Calculations
+      document.getElementById('summary-subtotal').textContent = `Rs. ${subtotal}`;
+
+      // Free shipping threshold check (default Rs. 999)
+      const freeShippingThreshold = settings.freeShippingThreshold || 999;
+      let shipping = subtotal >= freeShippingThreshold ? 0 : (settings.shippingFlatRate || 99);
+      if (appliedCode === 'FREESHIP') shipping = 0;
+
+      document.getElementById('summary-shipping').textContent = shipping === 0 ? 'FREE' : `Rs. ${shipping}`;
+
+      // GST
+      const gstPercentage = settings.gstPercentage || 5;
+      const gst = settings.enableGst ? Math.round((subtotal - appliedDiscount) * (gstPercentage / 100)) : 0;
+      document.getElementById('summary-gst').textContent = `Rs. ${gst}`;
+
+      // Discount row
+      const discountRow = document.getElementById('discount-row');
+      if (appliedDiscount > 0) {
+        discountRow.style.display = 'flex';
+        document.getElementById('applied-coupon-code').textContent = appliedCode;
+        document.getElementById('summary-discount').textContent = `-Rs. ${appliedDiscount}`;
+      } else {
+        discountRow.style.display = 'none';
+      }
+
+      // Grand total
+      const grandTotal = Math.max(0, subtotal - appliedDiscount + shipping + gst);
+      document.getElementById('summary-grand-total').textContent = `Rs. ${grandTotal}`;
+
+      // Store in sessionStorage for checkout
+      sessionStorage.setItem('acc_checkout_summary', JSON.stringify({
+        subtotal,
+        discount: appliedDiscount,
+        couponCode: appliedCode,
+        shipping,
+        gst,
+        total: grandTotal
+      }));
+    }
+
+    // Coupon logic
+    async function applyCouponCode(code) {
+      const { data: cart } = await getCart();
+      const subtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+
+      const res = await validateCoupon(code, subtotal);
+      const msgEl = document.getElementById('coupon-message');
+      msgEl.style.display = 'block';
+
+      if (res.valid) {
+        appliedDiscount = res.discountAmount;
+        appliedCode = res.coupon.code;
+        msgEl.style.color = 'var(--green)';
+        msgEl.textContent = res.message;
+        showToast(`Coupon applied! Saved Rs. ${appliedDiscount}`, 'success');
+      } else {
+        appliedDiscount = 0;
+        appliedCode = '';
+        msgEl.style.color = '#B91C1C';
+        msgEl.textContent = res.message;
+      }
+      refreshCart();
+    }
+
+    document.getElementById('btn-apply-coupon').addEventListener('click', () => {
+      const code = document.getElementById('coupon-code-input').value;
+      applyCouponCode(code);
+    });
+
+    document.querySelectorAll('.quick-coupon-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.getElementById('coupon-code-input').value = pill.dataset.code;
+        applyCouponCode(pill.dataset.code);
+      });
+    });
+
+    document.getElementById('btn-clear-cart').addEventListener('click', async () => {
+      if (confirm('Are you sure you want to empty your shopping bag?')) {
+        await clearCart();
+        refreshCart();
+      }
+    });
+
+    refreshCart();
+  </script>
+</body>
+</html>

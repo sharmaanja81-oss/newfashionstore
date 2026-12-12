@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Article | Anjali Creative Collection</title>
+  
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/3d-effects.css" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <style>
+    .article-wrap { max-width: 780px; margin: 0 auto; padding: 40px 0 90px; }
+    .article-cover { width: 100%; max-height: 460px; object-fit: cover; border-radius: var(--radius-lg); margin: 24px 0 32px; }
+  </style>
+</head>
+<body>
+  <div id="announcement-bar-container"></div>
+  <div id="site-header-container"></div>
+
+  <main>
+    <div class="container">
+      <article class="article-wrap" id="article-root">
+        <p style="color: var(--text-muted);">Loading article...</p>
+      </article>
+    </div>
+  </main>
+
+  <div id="site-footer-container"></div>
+
+  <script type="module">
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer } from './js/components.js';
+    import { esc, renderArticleBody } from './js/site-content.js';
+    await renderAnnouncementBar();
+    await renderHeader('blog');
+    renderFooter();
+    initCartDrawer();
+
+    const root = document.getElementById('article-root');
+    const slug = new URLSearchParams(location.search).get('slug');
+    try {
+      const r = await fetch('/api/blog/' + encodeURIComponent(slug || ''));
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || 'Not found');
+      const p = j.data;
+      document.title = p.title + ' | Anjali Creative Collection';
+      const d = new Date(p.publishedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+      root.innerHTML = `
+        <a href="blog.html" style="font-weight:700; color: var(--navy);">&larr; Back to Journal</a>
+        <div style="margin-top: 22px;">
+          ${p.category ? `<span class="pill-badge">${esc(p.category)}</span>` : ''}
+          <h1 style="font-size: 2.6rem; margin: 12px 0 8px; line-height: 1.2;">${esc(p.title)}</h1>
+          <div style="color: var(--text-muted); font-size: 0.92rem;">${esc(d)}${p.author ? ' · ' + esc(p.author) : ''}</div>
+        </div>
+        ${p.image ? `<img class="article-cover" src="${esc(p.image)}" alt="${esc(p.title)}" />` : ''}
+        <div>${renderArticleBody(p.content)}</div>`;
+    } catch (e) {
+      root.innerHTML = '<h2>Article not found</h2><p><a href="blog.html" class="btn btn-outline btn-sm">&larr; Back to Journal</a></p>';
+    }
+  </script>
+</body>
+</html>

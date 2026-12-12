@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop Collections | Anjali Creative Collection</title>
+  <meta name="description" content="Explore our full collection of stylish kurtis, western wear, men's linen, footwear, and accessories." />
+  
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/3d-effects.css" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <style>
+    /* Shop Layout Styles */
+    .shop-header-banner {
+      background: linear-gradient(180deg, rgba(217, 211, 250, 0.3) 0%, var(--bg-page) 100%);
+      padding: 48px 0 24px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .shop-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 36px;
+      padding: 40px 0 80px;
+      align-items: start;
+    }
+    .shop-sidebar {
+      background-color: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: calc(var(--header-height) + 20px);
+    }
+    .filter-group {
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .filter-group:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    .filter-heading {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .filter-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .filter-item-btn {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      text-align: left;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      padding: 6px 8px;
+      border-radius: var(--radius-xs);
+      transition: all var(--transition-fast);
+    }
+    .filter-item-btn:hover, .filter-item-btn.active {
+      color: var(--navy);
+      background-color: var(--mint-light);
+      font-weight: 700;
+    }
+    .size-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .size-chip {
+      padding: 6px 14px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--navy);
+      background: var(--white);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .size-chip.active, .size-chip:hover {
+      background: var(--navy);
+      color: var(--white);
+      border-color: var(--navy);
+    }
+    .shop-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 28px;
+      background: var(--white);
+      padding: 16px 24px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+    .toolbar-search {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-pill);
+      padding: 8px 18px;
+      min-width: 260px;
+    }
+    .toolbar-search input {
+      border: none;
+      background: none;
+      outline: none;
+      font-size: 0.92rem;
+      width: 100%;
+    }
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .sort-select {
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-color);
+      background: var(--white);
+      font-weight: 600;
+      color: var(--navy);
+      outline: none;
+    }
+    .view-toggle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-color);
+      color: var(--navy);
+    }
+    .view-toggle-btn.active {
+      background: var(--navy);
+      color: var(--white);
+    }
+    /* List View mode */
+    .products-grid.list-view {
+      grid-template-columns: 1fr;
+    }
+    .products-grid.list-view .product-card {
+      flex-direction: row;
+      gap: 24px;
+    }
+    .products-grid.list-view .card-media-wrapper {
+      width: 240px;
+      aspect-ratio: 3 / 4;
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 900px) {
+      .shop-layout {
+        grid-template-columns: 1fr;
+      }
+      .shop-sidebar {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="announcement-bar-container"></div>
+  <div id="site-header-container"></div>
+
+  <main>
+    <!-- Shop Header Banner -->
+    <div class="shop-header-banner">
+      <div class="container">
+        <span class="pill-badge">Catalog</span>
+        <h1 style="font-size: 2.6rem; margin-top: 10px;">The <span class="highlight-chip">Collection</span></h1>
+        <p style="margin-top: 6px;">Browse our entire collection of everyday luxury and comfort wear.</p>
+      </div>
+    </div>
+
+    <!-- Shop Content Grid -->
+    <div class="container">
+      <div class="shop-layout">
+        <!-- Sidebar Filters -->
+        <aside class="shop-sidebar">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="font-size: 1.15rem;">Filter By</h3>
+            <button id="btn-clear-all" class="btn btn-outline btn-sm" style="padding: 4px 12px; font-size: 0.78rem;">Reset</button>
+          </div>
+
+          <!-- Categories Filter -->
+          <div class="filter-group">
+            <div class="filter-heading">Categories</div>
+            <ul class="filter-list" id="category-filter-list">
+              <li><button class="filter-item-btn active" data-category="all">All Items</button></li>
+              <li><button class="filter-item-btn" data-category="kurti">Kurtis</button></li>
+              <li><button class="filter-item-btn" data-category="western-wear">Western Wear</button></li>
+              <li><button class="filter-item-btn" data-category="mens-wear">Men's Wear</button></li>
+              <li><button class="filter-item-btn" data-category="shoes">Shoes</button></li>
+              <li><button class="filter-item-btn" data-category="accessories">Accessories</button></li>
+              <li><button class="filter-item-btn" data-category="beauty">Beauty</button></li>
+              <li><button class="filter-item-btn" data-category="home-decor">Home Decor</button></li>
+            </ul>
+          </div>
+
+          <!-- Price Range Filter -->
+          <div class="filter-group">
+            <div class="filter-heading">
+              <span>Max Price</span>
+              <span id="price-display" style="font-size: 0.9rem; font-weight: 800; color: var(--green);">Rs. 5000</span>
+            </div>
+            <input type="range" id="price-slider" min="500" max="5000" step="100" value="5000" style="width: 100%; accent-color: var(--navy);" />
+          </div>
+
+          <!-- Size Filter -->
+          <div class="filter-group">
+            <div class="filter-heading">Sizes</div>
+            <div class="size-chips" id="size-chips-container">
+              <button class="size-chip active" data-size="all">All</button>
+              <button class="size-chip" data-size="XS">XS</button>
+              <button class="size-chip" data-size="S">S</button>
+              <button class="size-chip" data-size="M">M</button>
+              <button class="size-chip" data-size="L">L</button>
+              <button class="size-chip" data-size="XL">XL</button>
+              <button class="size-chip" data-size="XXL">XXL</button>
+            </div>
+          </div>
+
+          <!-- Quick Filters -->
+          <div class="filter-group">
+            <div class="filter-heading">Availability</div>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.92rem; color: var(--text-muted); cursor: pointer;">
+              <input type="checkbox" id="chk-sale" style="accent-color: var(--navy);" />
+              <span>On Sale Only</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.92rem; color: var(--text-muted); cursor: pointer; margin-top: 8px;">
+              <input type="checkbox" id="chk-new" style="accent-color: var(--navy);" />
+              <span>New Arrivals Only</span>
+            </label>
+          </div>
+        </aside>
+
+        <!-- Product Grid Area -->
+        <div class="shop-main">
+          <!-- Toolbar -->
+          <div class="shop-toolbar">
+            <div class="toolbar-search">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="search-input" placeholder="Search kurtis, shirts, shoes..." />
+            </div>
+
+            <div class="toolbar-actions">
+              <span id="results-count" style="font-size: 0.9rem; color: var(--text-muted); font-weight: 600;">Showing items</span>
+              <select class="sort-select" id="sort-select">
+                <option value="featured">Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="rating">Top Rated</option>
+                <option value="newest">Newest First</option>
+              </select>
+              <button class="view-toggle-btn active" id="view-grid-btn" title="Grid View">⊞</button>
+              <button class="view-toggle-btn" id="view-list-btn" title="List View">☰</button>
+            </div>
+          </div>
+
+          <!-- Products Grid -->
+          <div class="products-grid" id="catalog-products-grid">
+            <!-- Dynamic items -->
+          </div>
+
+          <!-- Load More / Pagination -->
+          <div style="text-align: center; margin-top: 48px;" id="load-more-container">
+            <button class="btn btn-outline" id="load-more-btn" style="min-width: 200px;">Load More Items</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer-container"></div>
+
+  <!-- Scripts -->
+  <script type="module">
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer, createProductCard, initScrollReveal } from './js/components.js';
+    import { getProducts } from './js/api.js';
+
+    await renderAnnouncementBar();
+    await renderHeader('shop');
+    renderFooter();
+    initCartDrawer();
+
+    // Query parameters parsing
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialCategory = urlParams.get('category') || 'all';
+    const initialFilter = urlParams.get('filter');
+
+    // Filter State
+    const state = {
+      category: initialCategory,
+      search: '',
+      maxPrice: 5000,
+      size: 'all',
+      isSale: false,
+      isNew: initialFilter === 'new',
+      sort: 'featured',
+      page: 1,
+      limit: 12
+    };
+
+    // Reflect URL category in sidebar
+    document.querySelectorAll('#category-filter-list .filter-item-btn').forEach(btn => {
+      if (btn.dataset.category === state.category) {
+        document.querySelectorAll('#category-filter-list .filter-item-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+    });
+
+    if (state.isNew) {
+      document.getElementById('chk-new').checked = true;
+    }
+
+    // Load Products function
+    async function fetchAndRenderProducts(append = false) {
+      const grid = document.getElementById('catalog-products-grid');
+      const resultsCountEl = document.getElementById('results-count');
+      const loadMoreBtn = document.getElementById('load-more-btn');
+
+      if (!append) {
+        grid.innerHTML = '<div class="skeleton" style="height: 380px;"></div><div class="skeleton" style="height: 380px;"></div><div class="skeleton" style="height: 380px;"></div><div class="skeleton" style="height: 380px;"></div>';
+      }
+
+      const res = await getProducts(state);
+      const products = res.data;
+
+      if (!append) grid.innerHTML = '';
+
+      if (products.length === 0 && !append) {
+        grid.innerHTML = `
+          <div style="grid-column: 1/-1; text-align: center; padding: 60px 20px;">
+            <div style="font-size: 3rem; margin-bottom: 12px;">🔍</div>
+            <h3 style="margin-bottom: 8px;">No matching outfits found</h3>
+            <p style="margin-bottom: 20px;">Try adjusting your filters or price range to find what you are looking for.</p>
+            <button class="btn btn-outline btn-sm" id="empty-reset-btn">Reset All Filters</button>
+          </div>
+        `;
+        document.getElementById('empty-reset-btn')?.addEventListener('click', resetFilters);
+        if (loadMoreBtn) loadMoreBtn.style.display = 'none';
+        if (resultsCountEl) resultsCountEl.textContent = '0 items found';
+        return;
+      }
+
+      products.forEach(p => {
+        grid.appendChild(createProductCard(p));
+      });
+
+      if (resultsCountEl) {
+        resultsCountEl.textContent = `Showing ${res.total} item${res.total === 1 ? '' : 's'}`;
+      }
+
+      if (loadMoreBtn) {
+        loadMoreBtn.style.display = state.page < res.totalPages ? 'inline-flex' : 'none';
+      }
+
+      initScrollReveal();
+    }
+
+    // Event Handlers
+    // Category list click
+    document.querySelectorAll('#category-filter-list .filter-item-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#category-filter-list .filter-item-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.category = btn.dataset.category;
+        state.page = 1;
+        fetchAndRenderProducts();
+      });
+    });
+
+    // Search input
+    let searchTimeout;
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        state.search = e.target.value;
+        state.page = 1;
+        fetchAndRenderProducts();
+      }, 300);
+    });
+
+    // Price Slider
+    const priceSlider = document.getElementById('price-slider');
+    const priceDisplay = document.getElementById('price-display');
+    priceSlider.addEventListener('input', (e) => {
+      priceDisplay.textContent = `Rs. ${e.target.value}`;
+      state.maxPrice = Number(e.target.value);
+      state.page = 1;
+      fetchAndRenderProducts();
+    });
+
+    // Size chips
+    document.querySelectorAll('.size-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.size-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        state.size = chip.dataset.size;
+        state.page = 1;
+        fetchAndRenderProducts();
+      });
+    });
+
+    // Sale & New checkboxes
+    document.getElementById('chk-sale').addEventListener('change', (e) => {
+      state.isSale = e.target.checked;
+      state.page = 1;
+      fetchAndRenderProducts();
+    });
+
+    document.getElementById('chk-new').addEventListener('change', (e) => {
+      state.isNew = e.target.checked;
+      state.page = 1;
+      fetchAndRenderProducts();
+    });
+
+    // Sort select
+    document.getElementById('sort-select').addEventListener('change', (e) => {
+      state.sort = e.target.value;
+      state.page = 1;
+      fetchAndRenderProducts();
+    });
+
+    // Grid / List toggle
+    const gridBtn = document.getElementById('view-grid-btn');
+    const listBtn = document.getElementById('view-list-btn');
+    const catalogGrid = document.getElementById('catalog-products-grid');
+
+    gridBtn.addEventListener('click', () => {
+      gridBtn.classList.add('active');
+      listBtn.classList.remove('active');
+      catalogGrid.classList.remove('list-view');
+    });
+
+    listBtn.addEventListener('click', () => {
+      listBtn.classList.add('active');
+      gridBtn.classList.remove('active');
+      catalogGrid.classList.add('list-view');
+    });
+
+    // Load More
+    document.getElementById('load-more-btn')?.addEventListener('click', () => {
+      state.page += 1;
+      fetchAndRenderProducts(true);
+    });
+
+    // Reset filters
+    function resetFilters() {
+      state.category = 'all';
+      state.search = '';
+      state.maxPrice = 5000;
+      state.size = 'all';
+      state.isSale = false;
+      state.isNew = false;
+      state.sort = 'featured';
+      state.page = 1;
+
+      document.getElementById('search-input').value = '';
+      priceSlider.value = 5000;
+      priceDisplay.textContent = 'Rs. 5000';
+      document.getElementById('chk-sale').checked = false;
+      document.getElementById('chk-new').checked = false;
+      document.querySelectorAll('#category-filter-list .filter-item-btn').forEach(b => b.classList.toggle('active', b.dataset.category === 'all'));
+      document.querySelectorAll('.size-chip').forEach(c => c.classList.toggle('active', c.dataset.size === 'all'));
+      fetchAndRenderProducts();
+    }
+
+    document.getElementById('btn-clear-all').addEventListener('click', resetFilters);
+
+    // Initial fetch
+    fetchAndRenderProducts();
+  </script>
+</body>
+</html>

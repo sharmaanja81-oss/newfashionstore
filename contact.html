@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact Us | Anjali Creative Collection</title>
+  
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/3d-effects.css" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <style>
+    .contact-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 56px;
+      padding: 40px 0 80px;
+      align-items: start;
+    }
+    .contact-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+    .info-item {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .info-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--mint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--navy);
+      flex-shrink: 0;
+      font-size: 1.2rem;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+    .form-group label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .form-input {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      outline: none;
+    }
+    .form-input:focus {
+      border-color: var(--navy);
+    }
+    @media (max-width: 800px) {
+      .contact-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="announcement-bar-container"></div>
+  <div id="site-header-container"></div>
+
+  <main id="contact-root">
+    <div class="container">
+      <div style="padding-top: 40px;">
+        <span class="pill-badge" id="contact-badge">Get in Touch</span>
+        <h1 id="contact-title" style="font-size: 2.8rem; margin-top: 8px;">We Would Love to <span class="highlight-chip">Hear From You</span></h1>
+        <p id="contact-subtitle" style="color: var(--text-muted); max-width: 600px; margin-top: 8px;">Have a question about sizing, customized orders, or tracking an existing parcel? Our team is always here to assist.</p>
+      </div>
+
+      <div class="contact-layout">
+        <!-- Contact Info -->
+        <div class="contact-card">
+          <h3 id="contact-info-title" style="margin-bottom: 24px;">Studio Details</h3>
+          <div id="contact-info-list">
+            <div class="info-item"><div class="info-icon">📍</div><div><strong style="display: block; margin-bottom: 4px;">Atelier &amp; Showroom</strong><p style="margin: 0; font-size: 0.95rem;">Plot 42, Fashion Hub, Hauz Khas Village,<br />New Delhi 110016, India</p></div></div>
+            <div class="info-item"><div class="info-icon" style="background: var(--lavender);">✉️</div><div><strong style="display: block; margin-bottom: 4px;">Customer Care Email</strong><p style="margin: 0; font-size: 0.95rem;">care@anjalicreative.com<br />Response within 24 hours</p></div></div>
+            <div class="info-item"><div class="info-icon" style="background: var(--blush);">📞</div><div><strong style="display: block; margin-bottom: 4px;">Phone &amp; WhatsApp Support</strong><p style="margin: 0; font-size: 0.95rem;">+91 98765 43210<br />Mon - Sat: 10:00 AM – 7:00 PM IST</p></div></div>
+          </div>
+        </div>
+
+        <!-- Contact Form -->
+        <div class="contact-card">
+          <h3 id="contact-form-title" style="margin-bottom: 20px;">Send Us a Note</h3>
+          <form onsubmit="event.preventDefault(); window.ACC_TOAST(window.__contactSuccess || 'Thank you! Your message has been sent.', 'success'); this.reset();">
+            <div class="form-group">
+              <label for="contact-name">Your Full Name *</label>
+              <input type="text" id="contact-name" class="form-input" required placeholder="e.g. Ananya Mehta" />
+            </div>
+            <div class="form-group">
+              <label for="contact-email">Email Address *</label>
+              <input type="email" id="contact-email" class="form-input" required placeholder="e.g. ananya@example.com" />
+            </div>
+            <div class="form-group">
+              <label for="contact-subject">Topic / Order ID</label>
+              <input type="text" id="contact-subject" class="form-input" placeholder="e.g. Sizing inquiry or ORD-..." />
+            </div>
+            <div class="form-group">
+              <label for="contact-message">Your Message *</label>
+              <textarea id="contact-message" class="form-input" rows="5" required placeholder="Tell us how we can help..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;" id="contact-form-btn">
+              Send Message &rarr;
+            </button>
+          </form>
+        </div>
+      </div>
+      <div id="contact-map" style="margin-bottom: 60px;"></div>
+    </div>
+  </main>
+
+  <div id="site-footer-container"></div>
+
+  <script type="module">
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer } from './js/components.js';
+    await renderAnnouncementBar();
+    await renderHeader('contact');
+    renderFooter();
+    initCartDrawer();
+    import { getSiteContent, applyContactContent } from './js/site-content.js';
+    applyContactContent(await getSiteContent('contact'));
+  </script>
+</body>
+</html>

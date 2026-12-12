@@ -1,0 +1,25 @@
+{
+  "name": "anjali-creative-collection",
+  "version": "1.0.0",
+  "description": "Real backend & modern fashion e-commerce storefront for Anjali Creative Collection",
+  "type": "module",
+  "main": "server/index.mjs",
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "node --watch server/index.mjs",
+    "seed": "node server/seed.mjs",
+    "test": "node --test test/smoke.test.mjs"
+  },
+  "keywords": [
+    "fashion",
+    "ecommerce",
+    "vanilla-js",
+    "sqlite",
+    "nodejs"
+  ],
+  "author": "Anjali Creative Collection",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

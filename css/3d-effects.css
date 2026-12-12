@@ -1,0 +1,360 @@
+/* ==========================================================================
+   ANJALI CREATIVE COLLECTION - 3D EFFECTS & HANGING RACK SYSTEM
+   Modern Three.js canvas styling, pendulum physics & perspective tilt
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   3D TILT PRODUCT CARDS
+   -------------------------------------------------------------------------- */
+.tilt-card {
+  transform-style: preserve-3d;
+  perspective: 1200px;
+  will-change: transform;
+  transition: transform 0.15s ease-out, box-shadow 0.25s ease;
+}
+
+.tilt-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.15s ease-out;
+}
+
+.tilt-layer-media {
+  transform: translateZ(25px);
+  transition: transform 0.2s ease-out;
+}
+
+.tilt-layer-badge {
+  transform: translateZ(40px);
+}
+
+.tilt-layer-button {
+  transform: translateZ(35px);
+}
+
+/* --------------------------------------------------------------------------
+   HANGING RACK SIGNATURE SECTION
+   Products hanging on hangers from a 3D rope/rail with pendulum swinging
+   -------------------------------------------------------------------------- */
+.hanging-rack-section {
+  position: relative;
+  background: linear-gradient(180deg, rgba(207, 229, 187, 0.15) 0%, rgba(217, 211, 250, 0.2) 50%, var(--bg-page) 100%);
+  padding: 100px 0 80px;
+  overflow: hidden;
+}
+
+/* 3D Rail / Rope spanning horizontally */
+.rack-rail-container {
+  position: relative;
+  width: 100%;
+  padding-top: 50px;
+  margin-top: 20px;
+}
+
+/* Metallic Rail Bar with 3D gradient & metallic brackets */
+.rack-rail-bar {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: linear-gradient(180deg, #E2E8F0 0%, #94A3B8 50%, #475569 100%);
+  border-radius: 6px;
+  box-shadow: 0 10px 20px rgba(30, 42, 68, 0.18), inset 0 1px 2px rgba(255, 255, 255, 0.8);
+  z-index: 5;
+}
+
+/* Wall mount brackets on rail ends */
+.rack-wall-mount-left,
+.rack-wall-mount-right {
+  position: absolute;
+  top: 32px;
+  width: 26px;
+  height: 28px;
+  background: linear-gradient(135deg, #64748B, #1E293B);
+  border-radius: 4px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  z-index: 6;
+}
+
+.rack-wall-mount-left { left: 16px; }
+.rack-wall-mount-right { right: 16px; }
+
+/* Horizontal scrolling track for hangers */
+.rack-track-wrapper {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 20px 24px 60px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mint) transparent;
+}
+
+.rack-track-wrapper::-webkit-scrollbar {
+  height: 6px;
+}
+
+.rack-track-wrapper::-webkit-scrollbar-thumb {
+  background-color: var(--mint);
+  border-radius: var(--radius-pill);
+}
+
+.rack-track {
+  display: flex;
+  gap: 36px;
+  width: max-content;
+  padding: 10px 20px 20px;
+}
+
+/* --------------------------------------------------------------------------
+   INDIVIDUAL HANGER ASSEMBLY (Plan A & Plan B)
+   -------------------------------------------------------------------------- */
+.hanger-unit {
+  position: relative;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 0px; /* Pivots from the rail hook! */
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+/* Metallic Hook touching the rail */
+.hanger-hook {
+  width: 24px;
+  height: 38px;
+  position: relative;
+  z-index: 7;
+  margin-bottom: -4px;
+}
+
+.hanger-hook svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.2));
+}
+
+/* Realistic Pendulum Swing Animation */
+@keyframes pendulumSwing {
+  0%   { transform: rotate(0deg); }
+  20%  { transform: rotate(7deg); }
+  40%  { transform: rotate(-5deg); }
+  60%  { transform: rotate(3deg); }
+  80%  { transform: rotate(-1.5deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes gentleBreeze {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50%      { transform: rotate(1.5deg); }
+}
+
+.hanger-unit.swinging {
+  animation: pendulumSwing 1.8s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.hanger-unit:hover {
+  animation: pendulumSwing 1.6s cubic-bezier(0.25, 1, 0.5, 1) !important;
+}
+
+.hanger-unit.idle-float {
+  animation: gentleBreeze 4s ease-in-out infinite alternate;
+}
+
+/* PLAN A: Garment on hanger */
+.hanger-garment-wrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hanger-garment-img {
+  /* Fixed box for every garment: photo is auto-cropped, then fitted inside and
+     pinned to the TOP so the hook always touches the rail. */
+  width: 220px;
+  height: 290px;
+  object-fit: contain;
+  object-position: 50% 0%;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.3s ease;
+  filter: drop-shadow(0 18px 24px rgba(30, 42, 68, 0.16));
+}
+
+.hanger-garment-img.hanger-ready { opacity: 1; }
+
+.hanger-unit:hover .hanger-garment-img {
+  transform: scale(1.04);
+}
+
+/* PLAN B: Automatic Fallback - Wooden Hanger suspending Framed Boutique Tag */
+.hanger-fallback-assembly {
+  position: relative;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wooden-hanger-bar {
+  width: 180px;
+  height: 34px;
+  position: relative;
+  z-index: 6;
+}
+
+/* Hanging Strings connecting hanger to card */
+.suspension-cords {
+  width: 140px;
+  height: 28px;
+  display: flex;
+  justify-content: space-between;
+  margin-top: -6px;
+  margin-bottom: -2px;
+}
+
+.cord-line {
+  width: 1.5px;
+  height: 100%;
+  background: linear-gradient(180deg, #94A3B8, #CBD5E1);
+  box-shadow: 1px 0 2px rgba(0, 0, 0, 0.15);
+}
+
+/* The framed suspended boutique product card */
+.suspended-product-card {
+  width: 230px;
+  background-color: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  box-shadow: 0 16px 36px rgba(30, 42, 68, 0.14), 0 0 0 1px rgba(30, 42, 68, 0.05);
+  border: 1px solid var(--border-color);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hanger-unit:hover .suspended-product-card {
+  transform: translateY(4px);
+  box-shadow: 0 22px 45px rgba(30, 42, 68, 0.2);
+}
+
+.suspended-thumb-wrap {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 10px;
+  background-color: var(--bg-subtle);
+  position: relative;
+}
+
+.suspended-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Price & Info Tag attached to hanger */
+.hanger-tag-pill {
+  margin-top: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  max-width: 90%;
+}
+
+.hanger-tag-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hanger-tag-price {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--green);
+}
+
+/* Rack Controls (Arrows) */
+.rack-nav-btn {
+  position: absolute;
+  top: 52%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--navy);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  transition: all var(--transition-fast);
+}
+
+.rack-nav-btn:hover {
+  background-color: var(--navy);
+  color: var(--white);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.rack-nav-prev { left: 12px; }
+.rack-nav-next { right: 12px; }
+
+/* --------------------------------------------------------------------------
+   SCROLL REVEAL ANIMATIONS (IntersectionObserver)
+   -------------------------------------------------------------------------- */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-on-scroll.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Delay modifiers for staggered reveal */
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+.reveal-delay-4 { transition-delay: 0.4s; }
+
+/* --------------------------------------------------------------------------
+   PREFERS-REDUCED-MOTION FALLBACK
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  
+  .tilt-card, .tilt-inner {
+    transform: none !important;
+  }
+
+  .hanger-unit {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  #hero-3d-canvas {
+    display: none !important;
+  }
+}

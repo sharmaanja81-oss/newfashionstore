@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Database & Uploads
+data/
+uploads/
+
+# Environment
+.env
+
+# System & OS
+.DS_Store
+Thumbs.db

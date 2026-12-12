@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anjali Creative Collection | Modern Everyday Fashion</title>
+  <meta name="description" content="Discover stylish, high-quality fashion essentials made for comfort, confidence, and everyday wear. Shop Anjali Creative Collection." />
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+
+  <!-- Google Fonts: Plus Jakarta Sans & Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Three.js (Pinned r128) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/3d-effects.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Top Announcement Bar -->
+  <div id="announcement-bar-container"></div>
+
+  <!-- Header Navbar -->
+  <div id="site-header-container"></div>
+
+  <main>
+    <!-- 3D HERO SECTION -->
+    <section class="hero-section" id="hero-section">
+      <div class="container">
+        <div class="hero-grid">
+          <!-- Left: Hero Headline & CTA -->
+          <div class="hero-content">
+            <div class="hero-tag">
+              <span>✨ New Season • Everyday Comfort</span>
+            </div>
+            <h1 class="hero-title">
+              Redefine Your <br />
+              Everyday <span class="highlight-chip">Style</span>
+            </h1>
+            <p class="hero-desc">
+              Discover stylish, high-quality essentials made for comfort, confidence, and everyday wear. Anjali Creative Collection brings you outfits that fit your lifestyle effortlessly.
+            </p>
+            <div class="hero-buttons">
+              <a href="shop.html?filter=new" class="btn btn-primary btn-lg">
+                Shop New Arrivals &rarr;
+              </a>
+              <a href="shop.html" class="btn btn-outline btn-lg">
+                Explore Collections &rarr;
+              </a>
+            </div>
+
+            <!-- Trusted by strip (like reference) -->
+            <div class="trusted-by">
+              <div class="trusted-label">Trusted by over 10,000+ style lovers</div>
+              <div class="trusted-logos">
+                <div class="trusted-logo-item">
+                  <span style="color: var(--navy); font-weight: 800;">NEXORA</span>
+                </div>
+                <div class="trusted-logo-item">
+                  <span style="color: #64748B; font-weight: 700;">• VOGUE IND</span>
+                </div>
+                <div class="trusted-logo-item">
+                  <span style="color: var(--green); font-weight: 800;">CLOTHY</span>
+                </div>
+                <div class="trusted-logo-item">
+                  <span style="color: #1E2A44; font-weight: 700;">AESTHETE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: 3D Interactive Stage & Cutout Image -->
+          <div class="hero-stage">
+            <!-- Three.js Canvas for floating mint spheres & 3D shapes -->
+            <canvas id="hero-3d-canvas"></canvas>
+
+            <!-- Mint Soft Circle Backdrop -->
+            <div class="hero-blob-bg" id="hero-blob"></div>
+
+            <!-- Cutout Fashion Model Photo sitting on top with depth -->
+            <div class="hero-image-wrapper" id="hero-model-wrap">
+              <img src="assets/products/girl.jpg" alt="Anjali Creative Fashion Model" class="hero-cutout-img" id="hero-model-img" />
+            </div>
+
+            <!-- Floating Product Tag Badges -->
+            <div class="hero-floating-pill hero-pill-1">
+              <span style="width: 10px; height: 10px; border-radius: 50%; background: var(--green);"></span>
+              <span>100% Pure Organic Cotton</span>
+            </div>
+            <div class="hero-floating-pill hero-pill-2">
+              <span style="color: #F59E0B;">★ 4.9</span>
+              <span>Bestselling Chic Essentials</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOP BY CATEGORY SECTION -->
+    <section class="section" id="categories-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="pill-badge">Curated Collections</span>
+            <h2 class="section-title" style="margin-top: 10px;">Shop by <span class="highlight-chip">Category</span></h2>
+            <p class="section-desc">Find your perfect style from our carefully curated clothing and lifestyle collections.</p>
+          </div>
+          <a href="shop.html" class="btn btn-outline">See All Categories &rarr;</a>
+        </div>
+
+        <div class="category-grid" id="category-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SIGNATURE 3D HANGING RACK SECTION -->
+    <section class="hanging-rack-section" id="hanging-rack-container">
+      <!-- Populated dynamically by js/hanging-rack.js -->
+    </section>
+
+    <!-- NEW ARRIVALS & TRENDING PRODUCTS (3D TILT CARDS) -->
+    <section class="section section-soft-lavender" id="new-arrivals-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="pill-badge">Fresh Picks</span>
+            <h2 class="section-title" style="margin-top: 10px;">New <span class="highlight-chip">Arrivals</span></h2>
+            <p class="section-desc">Handcrafted modern cuts, tailored silhouettes, and premium breathable fabrics.</p>
+          </div>
+          <div style="display: flex; gap: 12px;">
+            <button class="btn btn-primary btn-sm filter-tab active" data-filter="all">All</button>
+            <button class="btn btn-outline btn-sm filter-tab" data-filter="kurti">Kurtis</button>
+            <button class="btn btn-outline btn-sm filter-tab" data-filter="western-wear">Western</button>
+            <button class="btn btn-outline btn-sm filter-tab" data-filter="mens-wear">Men</button>
+          </div>
+        </div>
+
+        <!-- 3D Tilt Product Grid -->
+        <div class="products-grid" id="home-products-grid">
+          <!-- Populated by JS -->
+        </div>
+
+        <div style="text-align: center; margin-top: 50px;">
+          <a href="shop.html" class="btn btn-primary btn-lg">Browse Entire Catalog &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPECIAL OFFER BANNER -->
+    <section class="section" style="padding-top: 20px;">
+      <div class="container">
+        <div class="offer-banner-card reveal-on-scroll">
+          <div class="offer-content">
+            <span class="pill-badge" style="background: rgba(255,255,255,0.2); color: #fff; border: none; margin-bottom: 16px;">Special Welcome Treat</span>
+            <h3>Get 10% Off Your First Order</h3>
+            <p>Upgrade your everyday wardrobe with our handcrafted comfort essentials. Use this discount code during checkout.</p>
+            <div class="coupon-pill">
+              <span>CODE: WELCOME10</span>
+              <button onclick="navigator.clipboard.writeText('WELCOME10'); window.ACC_TOAST('Coupon code copied to clipboard!', 'success');" style="background: none; border: none; color: #fff; cursor: pointer;" title="Copy Code">📋</button>
+            </div>
+            <div>
+              <a href="shop.html" class="btn btn-mint btn-lg">Claim Offer Now &rarr;</a>
+            </div>
+          </div>
+          <div style="text-align: center;">
+            <img src="assets/products/men-variable-shirt-blue.jpg" alt="Signature Casual Shirt" style="max-height: 380px; width: auto; border-radius: var(--radius-lg); margin: 0 auto; box-shadow: var(--shadow-3d);" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TESTIMONIALS SECTION -->
+    <section class="section section-soft-lavender" id="testimonials-section">
+      <div class="container">
+        <div class="section-header section-header-centered">
+          <div>
+            <span class="pill-badge">Real Love</span>
+            <h2 class="section-title" style="margin-top: 10px;">Stories from Our <span class="highlight-chip">Community</span></h2>
+            <p class="section-desc">See what style-conscious individuals love about Anjali Creative Collection.</p>
+          </div>
+        </div>
+
+        <div class="testimonials-grid">
+          <div class="testimonial-card reveal-on-scroll reveal-delay-1">
+            <div class="stars" style="margin-bottom: 14px;">★★★★★</div>
+            <p class="testimonial-quote">"The linen fabric is remarkably breathable and comfortable in Delhi summers. The signature variable shirt fits like it was custom tailored!"</p>
+            <div class="testimonial-author">
+              <div class="author-avatar">AR</div>
+              <div>
+                <div class="author-name">Aditya Roy</div>
+                <div class="author-city">New Delhi</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="testimonial-card reveal-on-scroll reveal-delay-2">
+            <div class="stars" style="margin-bottom: 14px;">★★★★★</div>
+            <p class="testimonial-quote">"I ordered the botanical sage kurti and the quality exceeded my expectations. The colors remained radiant even after repeated gentle washes."</p>
+            <div class="testimonial-author">
+              <div class="author-avatar" style="background: var(--lavender);">PS</div>
+              <div>
+                <div class="author-name">Pooja Sharma</div>
+                <div class="author-city">Mumbai</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="testimonial-card reveal-on-scroll reveal-delay-3">
+            <div class="stars" style="margin-bottom: 14px;">★★★★★</div>
+            <p class="testimonial-quote">"The 3D shopping experience is so fresh and seamless! Delivery arrived in 2 days and the packaging was eco-friendly and neat."</p>
+            <div class="testimonial-author">
+              <div class="author-avatar" style="background: var(--blush);">SK</div>
+              <div>
+                <div class="author-name">Simran Kaur</div>
+                <div class="author-city">Chandigarh</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTAGRAM COMMUNITY GALLERY -->
+    <section class="section" id="instagram-section">
+      <div class="container">
+        <div class="section-header section-header-centered">
+          <div>
+            <span class="pill-badge">#AnjaliCreative</span>
+            <h2 class="section-title" style="margin-top: 10px;">Follow Our <span class="highlight-chip">Journey</span></h2>
+            <p class="section-desc">Tag @anjalicreative on Instagram to be featured on our community board.</p>
+          </div>
+        </div>
+
+        <div class="insta-grid">
+          <div class="insta-item">
+            <img src="assets/products/western-wear-1.jpg" alt="Style 1" class="insta-img" loading="lazy" />
+            <div class="insta-overlay">❤️ @anjalicreative</div>
+          </div>
+          <div class="insta-item">
+            <img src="assets/products/kurti-2.jpg" alt="Style 2" class="insta-img" loading="lazy" />
+            <div class="insta-overlay">❤️ @anjalicreative</div>
+          </div>
+          <div class="insta-item">
+            <img src="assets/products/shoe-1.jpg" alt="Style 3" class="insta-img" loading="lazy" />
+            <div class="insta-overlay">❤️ @anjalicreative</div>
+          </div>
+          <div class="insta-item">
+            <img src="assets/products/mens-wear-1.jpg" alt="Style 4" class="insta-img" loading="lazy" />
+            <div class="insta-overlay">❤️ @anjalicreative</div>
+          </div>
+          <div class="insta-item">
+            <img src="assets/products/accessories-1.jpg" alt="Style 5" class="insta-img" loading="lazy" />
+            <div class="insta-overlay">❤️ @anjalicreative</div>
+          </div>
+          <div class="insta-item">
+            <img src="assets/products/home-decor-1.jpg" alt="Style 6" class="insta-img" loading="lazy" />
+            <div class="insta-overlay">❤️ @anjalicreative</div>
+          </div>
+        </div>
+
+        <!-- Newsletter Subscription Box -->
+        <div class="newsletter-card reveal-on-scroll">
+          <h3 style="font-size: 2rem; margin-bottom: 12px;">Stay in Modern Fashion Flow</h3>
+          <p style="max-width: 500px; margin: 0 auto;">Sign up for secret subscriber-only drops, seasonal style catalogs, and private fashion previews.</p>
+          <form class="newsletter-form" onsubmit="event.preventDefault(); window.ACC_TOAST('Welcome to the inner circle!', 'success'); this.reset();">
+            <input type="email" placeholder="Enter your email address" required class="newsletter-input" />
+            <button type="submit" class="btn btn-primary">Subscribe</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Site Footer -->
+  <div id="site-footer-container"></div>
+
+  <!-- Scripts -->
+  <script type="module">
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer, createProductCard, initScrollReveal } from './js/components.js';
+    import { init3DHero } from './js/3d-hero.js';
+    import { renderHangingRack } from './js/hanging-rack.js';
+    import { getCategories, getProducts } from './js/api.js';
+    import { getSiteContent, applyHomeContent, applyRackHeader } from './js/site-content.js';
+    const siteContent = await getSiteContent('home');
+    applyHomeContent(siteContent);
+
+    // 1. Initialize Layout Components
+    await renderAnnouncementBar();
+    await renderHeader('home');
+    renderFooter();
+    initCartDrawer();
+
+    // 2. Initialize 3D Hero Scene
+    init3DHero('hero-3d-canvas');
+
+    // 3. Render Categories
+    const { data: categories } = await getCategories();
+    const catGrid = document.getElementById('category-grid');
+    if (catGrid && categories) {
+      catGrid.innerHTML = categories.map(cat => `
+        <a href="shop.html?category=${cat.slug}" class="category-card reveal-on-scroll">
+          <div class="category-thumb-wrapper">
+            <img src="${cat.image}" alt="${cat.name}" class="category-thumb" loading="lazy" />
+          </div>
+          <h4 class="category-name">${cat.name}</h4>
+          <span class="category-count">${cat.itemCount} items</span>
+        </a>
+      `).join('');
+    }
+
+    // 4. Initialize Hanging Rack
+    await renderHangingRack('hanging-rack-container');
+    applyRackHeader(siteContent);
+
+    // Scroll to hanging rack if requested in URL
+    if (new URLSearchParams(window.location.search).get('snap') === 'rack') {
+      setTimeout(() => {
+        document.getElementById('hanging-rack-container')?.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }, 500);
+    }
+
+    // 5. Render New Arrivals Product Grid
+    async function loadProducts(filterCategory = 'all') {
+      const prodGrid = document.getElementById('home-products-grid');
+      if (!prodGrid) return;
+      prodGrid.innerHTML = '<div class="skeleton" style="height: 380px;"></div><div class="skeleton" style="height: 380px;"></div><div class="skeleton" style="height: 380px;"></div><div class="skeleton" style="height: 380px;"></div>';
+
+      const filters = { limit: 8 };
+      if (filterCategory !== 'all') filters.category = filterCategory;
+      const { data: products } = await getProducts(filters);
+
+      prodGrid.innerHTML = '';
+      products.forEach(p => {
+        prodGrid.appendChild(createProductCard(p));
+      });
+      initScrollReveal();
+    }
+
+    await loadProducts('all');
+
+    // Product Filter Tabs on Home
+    document.querySelectorAll('.filter-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.filter-tab').forEach(t => {
+          t.classList.remove('active', 'btn-primary');
+          t.classList.add('btn-outline');
+        });
+        tab.classList.add('active', 'btn-primary');
+        tab.classList.remove('btn-outline');
+        loadProducts(tab.dataset.filter);
+      });
+    });
+
+    initScrollReveal();
+  </script>
+</body>
+</html>

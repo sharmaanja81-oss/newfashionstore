@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout | Anjali Creative Collection</title>
+  
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/3d-effects.css" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <style>
+    .checkout-layout {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 48px;
+      padding: 40px 0 80px;
+      align-items: start;
+    }
+    .checkout-form-box {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+    .form-section-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .form-grid.full {
+      grid-template-columns: 1fr;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .form-input {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--white);
+      outline: none;
+      transition: border-color var(--transition-fast);
+    }
+    .form-input:focus {
+      border-color: var(--navy);
+    }
+
+    /* Payment Methods */
+    .payment-options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .payment-option-card {
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      position: relative;
+    }
+    .payment-option-card.selected {
+      border-color: var(--navy);
+      background: var(--bg-subtle);
+    }
+    .payment-option-card.disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      background: #FAFAFA;
+    }
+    .payment-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .payment-radio-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      cursor: pointer;
+    }
+    .payment-detail-box {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border-color);
+      display: none;
+    }
+    .payment-option-card.selected .payment-detail-box {
+      display: block;
+    }
+
+    .upi-qr-placeholder {
+      width: 160px;
+      height: 160px;
+      background: #fff;
+      border: 2px solid var(--navy);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 14px 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Summary in Checkout */
+    .checkout-summary-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: calc(var(--header-height) + 20px);
+    }
+    .mini-item-row {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .mini-thumb {
+      width: 50px;
+      height: 65px;
+      border-radius: var(--radius-xs);
+      object-fit: cover;
+    }
+
+    @media (max-width: 900px) {
+      .checkout-layout {
+        grid-template-columns: 1fr;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="announcement-bar-container"></div>
+  <div id="site-header-container"></div>
+
+  <main>
+    <div class="container">
+      <div style="padding-top: 40px;">
+        <span class="pill-badge">Secure Checkout</span>
+        <h1 style="font-size: 2.6rem; margin-top: 8px;">Order &amp; <span class="highlight-chip">Shipping</span></h1>
+      </div>
+
+      <div class="checkout-layout">
+        <!-- Left: Form -->
+        <div class="checkout-form-box">
+          <form id="checkout-form">
+            <!-- 1. Customer Information -->
+            <div class="form-section-title">
+              <span>1. Customer &amp; Delivery Details</span>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="cust-name">Full Name *</label>
+                <input type="text" id="cust-name" class="form-input" required placeholder="e.g. Pooja Sharma" />
+              </div>
+              <div class="form-group">
+                <label for="cust-email">Email Address *</label>
+                <input type="email" id="cust-email" class="form-input" required placeholder="e.g. pooja@example.com" />
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="cust-phone">Mobile Number (+91) *</label>
+                <input type="tel" id="cust-phone" class="form-input" required placeholder="10-digit mobile number" pattern="[0-9]{10}" />
+              </div>
+              <div class="form-group">
+                <label for="cust-pincode">PIN Code *</label>
+                <input type="text" id="cust-pincode" class="form-input" required placeholder="6-digit PIN code" maxlength="6" />
+              </div>
+            </div>
+
+            <div class="form-grid full">
+              <div class="form-group">
+                <label for="cust-address">Street Address / Flat / Landmark *</label>
+                <input type="text" id="cust-address" class="form-input" required placeholder="Flat, building number, street area" />
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="cust-city">City *</label>
+                <input type="text" id="cust-city" class="form-input" required placeholder="e.g. Mumbai" />
+              </div>
+              <div class="form-group">
+                <label for="cust-state">State *</label>
+                <select id="cust-state" class="form-input" required>
+                  <option value="">Select State</option>
+                  <option value="Delhi">Delhi NCR</option>
+                  <option value="Maharashtra">Maharashtra</option>
+                  <option value="Karnataka">Karnataka</option>
+                  <option value="Tamil Nadu">Tamil Nadu</option>
+                  <option value="Uttar Pradesh">Uttar Pradesh</option>
+                  <option value="West Bengal">West Bengal</option>
+                  <option value="Gujarat">Gujarat</option>
+                  <option value="Punjab">Punjab</option>
+                  <option value="Rajasthan">Rajasthan</option>
+                  <option value="Telangana">Telangana</option>
+                  <option value="Haryana">Haryana</option>
+                  <option value="Other">Other State</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 2. Payment Method -->
+            <div class="form-section-title" style="margin-top: 36px;">
+              <span>2. Payment Method</span>
+            </div>
+
+            <div class="payment-options-list">
+              <!-- Option A: UPI -->
+              <div class="payment-option-card selected" id="opt-upi">
+                <div class="payment-header-row">
+                  <label class="payment-radio-label">
+                    <input type="radio" name="paymentMethod" value="UPI" checked style="accent-color: var(--navy);" />
+                    <span>Instant UPI (GPay, PhonePe, Paytm, BHIM)</span>
+                  </label>
+                  <span class="badge" style="background: var(--mint); color: var(--navy);">Recommended</span>
+                </div>
+
+                <div class="payment-detail-box">
+                  <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px;">
+                    Scan the QR code with any UPI app, or transfer directly to our Official Store UPI ID:
+                  </p>
+                  <div style="background: var(--white); padding: 8px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--navy);">
+                    <span id="display-upi-id">anjalicreative@upi</span>
+                    <button type="button" onclick="navigator.clipboard.writeText('anjalicreative@upi'); window.ACC_TOAST('UPI ID Copied!', 'success');" style="cursor: pointer; border: none; background: none;">📋</button>
+                  </div>
+
+                  <!-- Simulated QR Box -->
+                  <div class="upi-qr-placeholder">
+                    <!-- Clean SVG QR Graphic -->
+                    <svg width="120" height="120" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <rect width="100" height="100" fill="white"/>
+                      <rect x="10" y="10" width="30" height="30" fill="#1E2A44"/>
+                      <rect x="15" y="15" width="20" height="20" fill="white"/>
+                      <rect x="20" y="20" width="10" height="10" fill="#1E2A44"/>
+                      <rect x="60" y="10" width="30" height="30" fill="#1E2A44"/>
+                      <rect x="65" y="15" width="20" height="20" fill="white"/>
+                      <rect x="70" y="20" width="10" height="10" fill="#1E2A44"/>
+                      <rect x="10" y="60" width="30" height="30" fill="#1E2A44"/>
+                      <rect x="15" y="65" width="20" height="20" fill="white"/>
+                      <rect x="20" y="70" width="10" height="10" fill="#1E2A44"/>
+                      <rect x="50" y="50" width="10" height="10" fill="#138A3E"/>
+                      <rect x="60" y="60" width="10" height="20" fill="#1E2A44"/>
+                      <rect x="75" y="75" width="15" height="15" fill="#1E2A44"/>
+                      <circle cx="50" cy="50" r="4" fill="#F0A9A1"/>
+                    </svg>
+                    <span style="font-size: 0.7rem; font-weight: 700; color: var(--navy); margin-top: 4px;">SCAN &amp; PAY</span>
+                  </div>
+
+                  <div class="form-group" style="margin-top: 14px;">
+                    <label for="upi-ref-id">Enter UPI Reference / UTR Number *</label>
+                    <input type="text" id="upi-ref-id" class="form-input" placeholder="e.g. 329104829104 (6-16 digits)" />
+                    <span style="font-size: 0.78rem; color: var(--text-muted);">Enter the 12-digit transaction ID from your payment app after completing the transfer.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Option B: Cash on Delivery -->
+              <div class="payment-option-card" id="opt-cod">
+                <div class="payment-header-row">
+                  <label class="payment-radio-label">
+                    <input type="radio" name="paymentMethod" value="COD" style="accent-color: var(--navy);" />
+                    <span>Cash on Delivery (COD)</span>
+                  </label>
+                  <span style="font-size: 0.82rem; color: var(--text-muted);">Pay when you receive</span>
+                </div>
+                <div class="payment-detail-box">
+                  <p style="font-size: 0.9rem; color: var(--text-muted);">
+                    Pay in cash or through UPI to the delivery courier when your parcel arrives at your doorstep.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Option C: Disabled Razorpay coming soon -->
+              <div class="payment-option-card disabled" id="opt-razorpay">
+                <div class="payment-header-row">
+                  <label class="payment-radio-label" style="cursor: not-allowed;">
+                    <input type="radio" name="paymentMethod" value="RAZORPAY" disabled />
+                    <span>Credit / Debit Cards, Netbanking (Razorpay)</span>
+                  </label>
+                  <span class="badge" style="background: #E2E8F0; color: #64748B;">Coming Soon</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn btn-primary btn-lg" id="btn-place-order" style="width: 100%; margin-top: 36px;">
+              Place Order &rarr;
+            </button>
+          </form>
+        </div>
+
+        <!-- Right: Order Summary Sidebar -->
+        <div class="checkout-summary-card">
+          <h3 style="font-size: 1.25rem; margin-bottom: 16px;">Order Details</h3>
+          <div id="checkout-items-list" style="max-height: 280px; overflow-y: auto; margin-bottom: 20px;">
+            <!-- Dynamic mini items -->
+          </div>
+
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span id="co-subtotal">Rs. 0</span>
+          </div>
+
+          <div class="summary-row" id="co-discount-row" style="display: none; color: var(--green);">
+            <span>Discount (<span id="co-discount-code"></span>)</span>
+            <span id="co-discount">-Rs. 0</span>
+          </div>
+
+          <div class="summary-row">
+            <span>Shipping</span>
+            <span id="co-shipping">FREE</span>
+          </div>
+
+          <div class="summary-row">
+            <span>Estimated GST</span>
+            <span id="co-gst">Rs. 0</span>
+          </div>
+
+          <div class="summary-row total-row" style="margin-top: 16px;">
+            <span>Total Payable</span>
+            <span id="co-total" style="color: var(--green);">Rs. 0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer-container"></div>
+
+  <!-- Scripts -->
+  <script type="module">
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer, showToast } from './js/components.js';
+    import { getCart, createOrder, getSettings } from './js/api.js';
+    import { processPayment } from './js/payment.js';
+
+    await renderAnnouncementBar();
+    await renderHeader('cart');
+    renderFooter();
+    initCartDrawer();
+
+    const { data: cart } = await getCart();
+    if (!cart || cart.length === 0) {
+      window.location.href = 'cart.html';
+    }
+
+    const { data: settings } = await getSettings();
+    document.getElementById('display-upi-id').textContent = settings.upiId || 'anjalicreative@upi';
+
+    // Retrieve summary calculation from session or recalculate
+    let storedSummary = sessionStorage.getItem('acc_checkout_summary');
+    let summary;
+    if (storedSummary) {
+      summary = JSON.parse(storedSummary);
+    } else {
+      const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+      const shipping = subtotal >= (settings.freeShippingThreshold || 999) ? 0 : 99;
+      const gst = settings.enableGst ? Math.round(subtotal * 0.05) : 0;
+      summary = {
+        subtotal,
+        discount: 0,
+        couponCode: '',
+        shipping,
+        gst,
+        total: subtotal + shipping + gst
+      };
+    }
+
+    // Populate mini items
+    const miniItemsList = document.getElementById('checkout-items-list');
+    miniItemsList.innerHTML = cart.map(item => `
+      <div class="mini-item-row">
+        <img src="${item.image}" alt="${item.name}" class="mini-thumb" />
+        <div style="flex: 1;">
+          <div style="font-weight: 700; font-size: 0.9rem; color: var(--navy);">${item.name}</div>
+          <div style="font-size: 0.78rem; color: var(--text-muted);">Qty: ${item.quantity} | ${item.selectedSize}</div>
+        </div>
+        <div style="font-weight: 700; font-size: 0.9rem;">Rs. ${item.price * item.quantity}</div>
+      </div>
+    `).join('');
+
+    // Summary fields
+    document.getElementById('co-subtotal').textContent = `Rs. ${summary.subtotal}`;
+    document.getElementById('co-shipping').textContent = summary.shipping === 0 ? 'FREE' : `Rs. ${summary.shipping}`;
+    document.getElementById('co-gst').textContent = `Rs. ${summary.gst}`;
+    document.getElementById('co-total').textContent = `Rs. ${summary.total}`;
+
+    if (summary.discount > 0) {
+      document.getElementById('co-discount-row').style.display = 'flex';
+      document.getElementById('co-discount-code').textContent = summary.couponCode;
+      document.getElementById('co-discount').textContent = `-Rs. ${summary.discount}`;
+    }
+
+    // Payment card toggle
+    document.querySelectorAll('.payment-option-card:not(.disabled)').forEach(card => {
+      card.addEventListener('click', (e) => {
+        document.querySelectorAll('.payment-option-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        const radio = card.querySelector('input[type="radio"]');
+        if (radio) radio.checked = true;
+      });
+    });
+
+    // Form submit
+    const form = document.getElementById('checkout-form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const method = document.querySelector('input[name="paymentMethod"]:checked').value;
+      const transactionId = document.getElementById('upi-ref-id').value;
+
+      // Validate payment
+      if (method === 'UPI' && (!transactionId || transactionId.trim().length < 6)) {
+        showToast('Please enter your 12-digit UPI reference ID after paying', 'error');
+        document.getElementById('upi-ref-id').focus();
+        return;
+      }
+
+      const placeBtn = document.getElementById('btn-place-order');
+      placeBtn.disabled = true;
+      placeBtn.textContent = 'Processing Secure Order...';
+
+      const customer = {
+        name: document.getElementById('cust-name').value.trim(),
+        email: document.getElementById('cust-email').value.trim(),
+        phone: document.getElementById('cust-phone').value.trim(),
+        address: document.getElementById('cust-address').value.trim(),
+        city: document.getElementById('cust-city').value.trim(),
+        state: document.getElementById('cust-state').value,
+        pincode: document.getElementById('cust-pincode').value.trim()
+      };
+
+      // Process payment dispatch via payment.js
+      const paymentRes = await processPayment({
+        method,
+        amount: summary.total,
+        orderId: 'TEMP',
+        transactionId,
+        customer
+      });
+
+      if (!paymentRes.success) {
+        showToast(paymentRes.error, 'error');
+        placeBtn.disabled = false;
+        placeBtn.textContent = 'Place Order →';
+        return;
+      }
+
+      // Create Order via unified data layer
+      const orderRes = await createOrder({
+        customer,
+        items: cart,
+        subtotal: summary.subtotal,
+        discount: summary.discount,
+        couponCode: summary.couponCode,
+        shipping: summary.shipping,
+        gst: summary.gst,
+        total: summary.total,
+        paymentMethod: method,
+        paymentStatus: paymentRes.paymentStatus,
+        transactionId: paymentRes.transactionId
+      });
+
+      if (orderRes.success) {
+        sessionStorage.removeItem('acc_checkout_summary');
+        window.location.href = `order-success.html?orderId=${orderRes.data.id}`;
+      } else {
+        showToast('Failed to create order. Please try again.', 'error');
+        placeBtn.disabled = false;
+        placeBtn.textContent = 'Place Order →';
+      }
+    });
+  </script>
+</body>
+</html>
