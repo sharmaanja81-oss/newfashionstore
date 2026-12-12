@@ -46,8 +46,48 @@ export function detectImageMime(buffer) {
   return null;
 }
 
+export function isCloudinaryConfigured() {
+  const { cloudName, apiKey, apiSecret } = config.cloudinary || {};
+  return Boolean(cloudName && apiKey && apiSecret);
+}
+
+function signCloudinaryParams(params, apiSecret) {
+  const toSign = Object.keys(params)
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join('&');
+  return crypto.createHash('sha1').update(`${toSign}${apiSecret}`).digest('hex');
+}
+
+async function uploadToCloudinary({ buffer, mime, originalName }) {
+  const { cloudName, apiKey, apiSecret } = config.cloudinary;
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = 'anjali-fashion';
+  const signature = signCloudinaryParams({ folder, timestamp }, apiSecret);
+
+  const form = new FormData();
+  form.append('file', new Blob([buffer], { type: mime }), originalName || 'upload.jpg');
+  form.append('api_key', apiKey);
+  form.append('timestamp', String(timestamp));
+  form.append('folder', folder);
+  form.append('signature', signature);
+
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
+    method: 'POST',
+    body: form
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.secure_url) {
+    throw new Error(data.error?.message || `Cloudinary upload failed (${res.status})`);
+  }
+  return {
+    publicId: data.public_id,
+    url: data.secure_url
+  };
+}
+
 /**
- * Saves an uploaded image file safely
+ * Saves an uploaded image file safely (Cloudinary when configured, else local uploads/)
  */
 export async function saveUploadedFile({ buffer, originalName = 'upload.jpg' }) {
   if (!buffer || buffer.length === 0) {
@@ -61,19 +101,32 @@ export async function saveUploadedFile({ buffer, originalName = 'upload.jpg' }) 
 
   const detected = detectImageMime(buffer);
   if (!detected) {
-    throw new Error('Invalid image format. Only JPG, PNG, and WebP are allowed.');
+    throw new Error('Invalid image format. Only JPG, PNG, WebP, and SVG are allowed.');
   }
 
-  const filename = `${crypto.randomUUID()}.${detected.ext}`;
-  const diskPath = path.join(config.uploadDir, filename);
+  let storedFilename;
+  let storedUrl;
 
-  if (!fs.existsSync(config.uploadDir)) {
-    fs.mkdirSync(config.uploadDir, { recursive: true });
+  if (isCloudinaryConfigured()) {
+    const cloud = await uploadToCloudinary({
+      buffer,
+      mime: detected.mime,
+      originalName
+    });
+    storedFilename = cloud.publicId;
+    storedUrl = cloud.url;
+  } else {
+    storedFilename = `${crypto.randomUUID()}.${detected.ext}`;
+    const diskPath = path.join(config.uploadDir, storedFilename);
+
+    if (!fs.existsSync(config.uploadDir)) {
+      fs.mkdirSync(config.uploadDir, { recursive: true });
+    }
+
+    fs.writeFileSync(diskPath, buffer);
+    storedUrl = `uploads/${storedFilename}`;
   }
 
-  fs.writeFileSync(diskPath, buffer);
-
-  const relativeUrl = `uploads/${filename}`;
   const mediaId = crypto.randomUUID();
   const createdAt = new Date().toISOString();
 
@@ -82,9 +135,9 @@ export async function saveUploadedFile({ buffer, originalName = 'upload.jpg' }) 
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
       mediaId,
-      filename,
+      storedFilename,
       originalName,
-      relativeUrl,
+      storedUrl,
       detected.mime,
       buffer.length,
       createdAt
@@ -93,10 +146,46 @@ export async function saveUploadedFile({ buffer, originalName = 'upload.jpg' }) 
 
   return {
     id: mediaId,
-    filename,
+    filename: storedFilename,
     originalName,
-    url: relativeUrl,
+    url: storedUrl,
     mimeType: detected.mime,
     size: buffer.length
   };
+}
+
+export async function deleteMediaByIdOrPath(idOrPath) {
+  let decoded = idOrPath;
+  try {
+    decoded = decodeURIComponent(idOrPath);
+  } catch (e) {}
+
+  const row = await queryOne('SELECT * FROM media WHERE id = ? OR path = ?', [decoded, decoded]);
+  const rel = row ? row.path : decoded;
+
+  if (row && /^https?:\/\//i.test(rel) && isCloudinaryConfigured() && row.filename) {
+    try {
+      const { cloudName, apiKey, apiSecret } = config.cloudinary;
+      const timestamp = Math.floor(Date.now() / 1000);
+      const signature = signCloudinaryParams({ public_id: row.filename, timestamp }, apiSecret);
+      const form = new FormData();
+      form.append('public_id', row.filename);
+      form.append('api_key', apiKey);
+      form.append('timestamp', String(timestamp));
+      form.append('signature', signature);
+      await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`, {
+        method: 'POST',
+        body: form
+      });
+    } catch (e) {
+      // ignore remote cleanup error
+    }
+  } else if (/^uploads\/[A-Za-z0-9._-]+$/.test(rel)) {
+    const abs = path.join(config.rootDir, rel);
+    if (fs.existsSync(abs)) fs.unlinkSync(abs);
+  }
+
+  if (row) {
+    await execute('DELETE FROM media WHERE id = ?', [row.id]);
+  }
 }

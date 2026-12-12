@@ -35,5 +35,10 @@ export const config = {
   isDev: (process.env.NODE_ENV || 'development') !== 'production',
   rootDir,
   uploadDir: path.join(rootDir, 'uploads'),
-  dataDir: path.join(rootDir, 'data')
+  dataDir: path.join(rootDir, 'data'),
+  cloudinary: {
+    cloudName: (process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
+    apiKey: (process.env.CLOUDINARY_API_KEY || '').trim(),
+    apiSecret: (process.env.CLOUDINARY_API_SECRET || '').trim()
+  }
 };

@@ -6,7 +6,7 @@ import { db, queryOne, queryAll, execute, transaction } from '../db.mjs';
 import { formatProduct } from './productRoutes.mjs';
 import { formatOrder } from './orderRoutes.mjs';
 import { updateOrderStatus } from '../services/orderService.mjs';
-import { saveUploadedFile } from '../services/mediaService.mjs';
+import { saveUploadedFile, deleteMediaByIdOrPath } from '../services/mediaService.mjs';
 import { logAudit } from '../services/auditService.mjs';
 import { hashPassword, verifyPassword, rateLimit } from '../auth.mjs';
 
@@ -942,16 +942,31 @@ export function registerAdminRoutes(router) {
     }
   });
 
-  // Unified image library: uploads + product photos + hanger images + brand assets
+  // Unified image library: Cloudinary/DB uploads + local uploads + product photos + hanger images + brand assets
   router.get('/api/admin/media/library', requireAdmin, async (req, res) => {
     const root = config.rootDir;
+    const items = [];
+
+    // 1. Remote/Cloudinary images stored in media table
+    const remoteRows = await queryAll("SELECT * FROM media WHERE path LIKE 'http%' ORDER BY created_at DESC");
+    for (const m of remoteRows) {
+      items.push({
+        id: m.id,
+        path: m.path,
+        name: m.original_name || m.filename,
+        source: 'Cloudinary',
+        size: m.size || 0,
+        mtime: m.created_at ? new Date(m.created_at).getTime() : 0,
+        deletable: true
+      });
+    }
+
     const groups = [
       { dir: 'uploads', source: 'Uploaded' },
       { dir: 'assets/products', source: 'Product photos' },
       { dir: 'assets/hanger', source: 'Hanger images' },
       { dir: 'assets/brand', source: 'Brand' }
     ];
-    const items = [];
     for (const g of groups) {
       const abs = path.join(root, g.dir);
       if (!fs.existsSync(abs)) continue;
@@ -961,7 +976,8 @@ export function registerAdminRoutes(router) {
         items.push({ path: `${g.dir}/${f}`, name: f, source: g.source, size: st.size, mtime: st.mtimeMs, deletable: g.dir === 'uploads' });
       }
     }
-    items.sort((a, b) => (a.source === 'Uploaded' ? 0 : 1) - (b.source === 'Uploaded' ? 0 : 1) || b.mtime - a.mtime);
+    const rank = (src) => (src === 'Cloudinary' ? 0 : src === 'Uploaded' ? 1 : 2);
+    items.sort((a, b) => rank(a.source) - rank(b.source) || b.mtime - a.mtime);
     return res.success(items);
   });
 
@@ -972,14 +988,7 @@ export function registerAdminRoutes(router) {
 
   router.delete('/api/admin/media/:id', requireAdmin, async (req, res) => {
     const id = req.params.id;
-    // id may be a media row id or an uploads/<file> path (encoded)
-    let row = await queryOne('SELECT * FROM media WHERE id = ? OR path = ?', [id, id]);
-    const rel = row ? row.path : id;
-    if (/^uploads\/[A-Za-z0-9._-]+$/.test(rel)) {
-      const abs = path.join(config.rootDir, rel);
-      if (fs.existsSync(abs)) fs.unlinkSync(abs);
-    }
-    if (row) await execute('DELETE FROM media WHERE id = ?', [row.id]);
+    await deleteMediaByIdOrPath(id);
     logAudit({ userId: req.user.id, action: 'DELETE_MEDIA', entityId: id });
     return res.success({ message: 'Media removed' });
   });
