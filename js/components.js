@@ -66,7 +66,6 @@ export async function renderHeader(activePage = 'home', containerId = 'site-head
               <li><a href="about.html" class="nav-link ${activePage === 'about' ? 'active' : ''}">About</a></li>
               <li><a href="blog.html" class="nav-link ${activePage === 'blog' ? 'active' : ''}">Blog</a></li>
               <li><a href="contact.html" class="nav-link ${activePage === 'contact' ? 'active' : ''}">Contact</a></li>
-              <li><a href="admin/index.html" class="nav-link" style="color: var(--green); font-weight: 700;">Admin</a></li>
             </ul>
           </nav>
 
@@ -537,7 +536,6 @@ export function renderFooter(containerId = 'site-footer-container') {
               <li><a href="contact.html">Shipping & Returns</a></li>
               <li><a href="contact.html">Size Guide</a></li>
               <li><a href="contact.html">Help & FAQs</a></li>
-              <li><a href="admin/index.html">Admin Dashboard</a></li>
             </ul>
           </div>
 

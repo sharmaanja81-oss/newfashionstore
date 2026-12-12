@@ -56,8 +56,12 @@ export function formatOrder(order) {
 }
 
 export function registerOrderRoutes(router) {
-  // POST /api/orders (Place new order)
+  // POST /api/orders (Place new order — requires authenticated customer/user)
   router.post('/api/orders', async (req, res) => {
+    if (!req.user) {
+      return res.error('Authentication required. Please sign in to place an order.', 401);
+    }
+
     const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
     if (!rateLimit(`checkout:${ip}`, 20, 60)) {
       return res.error('Too many checkout requests. Please wait a moment.', 429);
@@ -67,7 +71,7 @@ export function registerOrderRoutes(router) {
 
     try {
       const order = await createOrder({
-        userId: req.user ? req.user.id : null,
+        userId: req.user.id,
         customer,
         items,
         couponCode,

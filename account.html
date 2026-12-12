@@ -87,15 +87,57 @@
         <h1 style="font-size: 2.6rem; margin-top: 8px;">My <span class="highlight-chip">Account</span></h1>
       </div>
 
-      <div class="account-layout">
+      <!-- Auth Gate (shown when not signed in) -->
+      <div id="account-auth-gate" style="display: none; max-width: 460px; margin: 40px auto 80px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 32px;">
+        <div style="display: flex; gap: 10px; margin-bottom: 24px;">
+          <button type="button" class="btn btn-primary" id="tab-btn-login" style="flex: 1;">Sign In</button>
+          <button type="button" class="btn btn-outline" id="tab-btn-register" style="flex: 1;">Create Account</button>
+        </div>
+
+        <form id="customer-login-form">
+          <div style="margin-bottom: 16px;">
+            <label for="cust-login-email" style="display: block; font-weight: 700; margin-bottom: 6px;">Email Address</label>
+            <input type="email" id="cust-login-email" required placeholder="you@example.com" style="width: 100%; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md);" />
+          </div>
+          <div style="margin-bottom: 20px;">
+            <label for="cust-login-password" style="display: block; font-weight: 700; margin-bottom: 6px;">Password</label>
+            <input type="password" id="cust-login-password" required placeholder="Enter your password" style="width: 100%; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md);" />
+          </div>
+          <div id="cust-login-error" style="color: #DC2626; font-size: 0.88rem; margin-bottom: 12px; display: none;"></div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Sign In &rarr;</button>
+        </form>
+
+        <form id="customer-register-form" style="display: none;">
+          <div style="margin-bottom: 14px;">
+            <label for="cust-reg-name" style="display: block; font-weight: 700; margin-bottom: 6px;">Full Name</label>
+            <input type="text" id="cust-reg-name" required placeholder="Your full name" style="width: 100%; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md);" />
+          </div>
+          <div style="margin-bottom: 14px;">
+            <label for="cust-reg-email" style="display: block; font-weight: 700; margin-bottom: 6px;">Email Address</label>
+            <input type="email" id="cust-reg-email" required placeholder="you@example.com" style="width: 100%; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md);" />
+          </div>
+          <div style="margin-bottom: 14px;">
+            <label for="cust-reg-phone" style="display: block; font-weight: 700; margin-bottom: 6px;">Phone Number</label>
+            <input type="tel" id="cust-reg-phone" placeholder="+91 98765 43210" style="width: 100%; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md);" />
+          </div>
+          <div style="margin-bottom: 20px;">
+            <label for="cust-reg-password" style="display: block; font-weight: 700; margin-bottom: 6px;">Password (min 6 chars)</label>
+            <input type="password" id="cust-reg-password" required minlength="6" placeholder="Create a password" style="width: 100%; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md);" />
+          </div>
+          <div id="cust-reg-error" style="color: #DC2626; font-size: 0.88rem; margin-bottom: 12px; display: none;"></div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Create Account &rarr;</button>
+        </form>
+      </div>
+
+      <div class="account-layout" id="account-dashboard" style="display: none;">
         <!-- Sidebar Navigation -->
         <aside class="account-sidebar">
           <div style="text-align: center; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color);">
-            <div style="width: 64px; height: 64px; border-radius: 50%; background: var(--mint); color: var(--navy); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; margin: 0 auto 12px;">
-              P
+            <div id="acc-avatar-initial" style="width: 64px; height: 64px; border-radius: 50%; background: var(--mint); color: var(--navy); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; margin: 0 auto 12px;">
+              U
             </div>
-            <h4 style="margin-bottom: 4px;">Pooja Sharma</h4>
-            <span style="font-size: 0.85rem; color: var(--text-muted);">pooja.sharma@example.com</span>
+            <h4 id="acc-user-name" style="margin-bottom: 4px;">Customer</h4>
+            <span id="acc-user-email" style="font-size: 0.85rem; color: var(--text-muted);"></span>
           </div>
 
           <button class="account-nav-btn active" data-tab="tab-orders">
@@ -107,9 +149,12 @@
           <button class="account-nav-btn" data-tab="tab-address">
             📍 Saved Addresses
           </button>
-          <a href="admin/index.html" class="account-nav-btn" style="color: var(--green); margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+          <a href="admin/index.html" id="acc-admin-link" class="account-nav-btn" style="display: none; color: var(--green); margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 16px;">
             ⚙️ Switch to Admin Portal
           </a>
+          <button type="button" id="btn-customer-logout" class="account-nav-btn" style="color: #DC2626; margin-top: 12px;">
+            🚪 Sign Out
+          </button>
         </aside>
 
         <!-- Main Content Area -->
@@ -145,72 +190,159 @@
 
   <!-- Scripts -->
   <script type="module">
-    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer, createProductCard } from './js/components.js';
-    import { getOrders, getWishlist, getProducts } from './js/api.js';
+    import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer, createProductCard, showToast } from './js/components.js';
+    import { getOrders, getWishlist, getProducts, getCurrentUser, loginUser, registerUser, logoutUser } from './js/api.js';
 
     await renderAnnouncementBar();
     await renderHeader('account');
     renderFooter();
     initCartDrawer();
 
-    // Check hash for wishlist
-    if (window.location.hash === '#wishlist') {
-      document.querySelectorAll('.account-nav-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.account-tab-content').forEach(c => c.classList.remove('active'));
-      document.querySelector('[data-tab="tab-wishlist"]').classList.add('active');
-      document.getElementById('tab-wishlist').classList.add('active');
-    }
+    const params = new URLSearchParams(window.location.search);
+    const redirectTarget = params.get('redirect');
 
-    // Tab buttons
-    document.querySelectorAll('.account-nav-btn[data-tab]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.account-nav-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.account-tab-content').forEach(c => c.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.add('active');
-      });
+    const authGate = document.getElementById('account-auth-gate');
+    const dashboard = document.getElementById('account-dashboard');
+    const loginForm = document.getElementById('customer-login-form');
+    const registerForm = document.getElementById('customer-register-form');
+    const tabLoginBtn = document.getElementById('tab-btn-login');
+    const tabRegBtn = document.getElementById('tab-btn-register');
+
+    tabLoginBtn.addEventListener('click', () => {
+      loginForm.style.display = 'block';
+      registerForm.style.display = 'none';
+      tabLoginBtn.className = 'btn btn-primary';
+      tabRegBtn.className = 'btn btn-outline';
     });
 
-    // Populate Orders
-    const { data: orders } = await getOrders();
-    const ordersContainer = document.getElementById('my-orders-list');
-    ordersContainer.innerHTML = orders.map(order => `
-      <div class="order-card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-          <div>
-            <strong>${order.id}</strong>
-            <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 8px;">Placed on ${new Date(order.createdAt).toLocaleDateString()}</span>
-          </div>
-          <span class="badge" style="background: var(--navy); color: #fff;">${order.status.toUpperCase()}</span>
-        </div>
-        <div>
-          ${order.items.map(item => `
-            <div style="display: flex; justify-content: space-between; font-size: 0.92rem; margin-bottom: 6px;">
-              <span>${item.quantity} × ${item.name} (${item.selectedSize})</span>
-              <span style="font-weight: 700;">Rs. ${item.price * item.quantity}</span>
-            </div>
-          `).join('')}
-        </div>
-        <div style="display: flex; justify-content: space-between; margin-top: 14px; border-top: 1px solid var(--border-color); padding-top: 10px; font-weight: 800;">
-          <span>Total: Rs. ${order.total}</span>
-          <a href="order-success.html?orderId=${order.id}" class="btn btn-outline btn-sm">View Status &rarr;</a>
-        </div>
-      </div>
-    `).join('');
+    tabRegBtn.addEventListener('click', () => {
+      loginForm.style.display = 'none';
+      registerForm.style.display = 'block';
+      tabRegBtn.className = 'btn btn-primary';
+      tabLoginBtn.className = 'btn btn-outline';
+    });
 
-    // Populate Wishlist
-    const { data: wishlistIds } = await getWishlist();
-    document.getElementById('acc-wishlist-count').textContent = wishlistIds.length;
-    const wishlistGrid = document.getElementById('my-wishlist-grid');
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('cust-login-error');
+      errEl.style.display = 'none';
+      const email = document.getElementById('cust-login-email').value.trim();
+      const password = document.getElementById('cust-login-password').value;
+      const res = await loginUser(email, password);
+      if (res.success) {
+        if (redirectTarget) {
+          window.location.href = redirectTarget;
+        } else {
+          window.location.reload();
+        }
+      } else {
+        errEl.textContent = res.error;
+        errEl.style.display = 'block';
+      }
+    });
 
-    if (wishlistIds.length === 0) {
-      wishlistGrid.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1;">Your wishlist is empty. Tap the heart on any product card to save items here!</p>';
-    } else {
-      const { data: allProducts } = await getProducts();
-      const wishlistProducts = allProducts.filter(p => wishlistIds.includes(p.id));
-      wishlistProducts.forEach(p => {
-        wishlistGrid.appendChild(createProductCard(p));
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('cust-reg-error');
+      errEl.style.display = 'none';
+      const res = await registerUser({
+        name: document.getElementById('cust-reg-name').value.trim(),
+        email: document.getElementById('cust-reg-email').value.trim(),
+        phone: document.getElementById('cust-reg-phone').value.trim(),
+        password: document.getElementById('cust-reg-password').value
       });
+      if (res.success) {
+        if (redirectTarget) {
+          window.location.href = redirectTarget;
+        } else {
+          window.location.reload();
+        }
+      } else {
+        errEl.textContent = res.error;
+        errEl.style.display = 'block';
+      }
+    });
+
+    const user = await getCurrentUser();
+    if (!user) {
+      authGate.style.display = 'block';
+    } else {
+      dashboard.style.display = 'grid';
+      document.getElementById('acc-avatar-initial').textContent = (user.name || user.email || 'U').charAt(0).toUpperCase();
+      document.getElementById('acc-user-name').textContent = user.name || 'Customer';
+      document.getElementById('acc-user-email').textContent = user.email || '';
+      if (user.role === 'admin') {
+        document.getElementById('acc-admin-link').style.display = 'flex';
+      }
+      document.getElementById('btn-customer-logout').addEventListener('click', async () => {
+        await logoutUser();
+        showToast('Signed out', 'success');
+        window.location.reload();
+      });
+
+      // Check hash for wishlist
+      if (window.location.hash === '#wishlist') {
+        document.querySelectorAll('.account-nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.account-tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelector('[data-tab="tab-wishlist"]').classList.add('active');
+        document.getElementById('tab-wishlist').classList.add('active');
+      }
+
+      // Tab buttons
+      document.querySelectorAll('.account-nav-btn[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.account-nav-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.account-tab-content').forEach(c => c.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      // Populate Orders
+      const { data: orders } = await getOrders();
+      const ordersContainer = document.getElementById('my-orders-list');
+      if (!orders || orders.length === 0) {
+        ordersContainer.innerHTML = '<p style="color: var(--text-muted);">You have not placed any orders yet.</p>';
+      } else {
+        ordersContainer.innerHTML = orders.map(order => `
+          <div class="order-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+              <div>
+                <strong>${order.id}</strong>
+                <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 8px;">Placed on ${new Date(order.createdAt).toLocaleDateString()}</span>
+              </div>
+              <span class="badge" style="background: var(--navy); color: #fff;">${order.status.toUpperCase()}</span>
+            </div>
+            <div>
+              ${order.items.map(item => `
+                <div style="display: flex; justify-content: space-between; font-size: 0.92rem; margin-bottom: 6px;">
+                  <span>${item.quantity} × ${item.name} (${item.selectedSize})</span>
+                  <span style="font-weight: 700;">Rs. ${item.price * item.quantity}</span>
+                </div>
+              `).join('')}
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 14px; border-top: 1px solid var(--border-color); padding-top: 10px; font-weight: 800;">
+              <span>Total: Rs. ${order.total}</span>
+              <a href="order-success.html?orderId=${order.id}" class="btn btn-outline btn-sm">View Status &rarr;</a>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Populate Wishlist
+      const { data: wishlistIds } = await getWishlist();
+      document.getElementById('acc-wishlist-count').textContent = wishlistIds.length;
+      const wishlistGrid = document.getElementById('my-wishlist-grid');
+
+      if (wishlistIds.length === 0) {
+        wishlistGrid.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1;">Your wishlist is empty. Tap the heart on any product card to save items here!</p>';
+      } else {
+        const { data: allProducts } = await getProducts();
+        const wishlistProducts = allProducts.filter(p => wishlistIds.includes(p.id));
+        wishlistProducts.forEach(p => {
+          wishlistGrid.appendChild(createProductCard(p));
+        });
+      }
     }
   </script>
 </body>

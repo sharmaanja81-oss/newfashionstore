@@ -187,7 +187,27 @@ test('Full Backend Smoke Test Suite', async (t) => {
     assert.match(res.data.error, /minimum order/i);
   });
 
-  // 5. Orders: Server-Side Calculation & Atomic Stock Verification
+  // 5. Orders: Require Login, Server-Side Calculation & Atomic Stock Verification
+  await t.test('Security: Block unauthenticated order placement', async () => {
+    const res = await request('POST', '/api/orders', {
+      body: {
+        customer: {
+          name: 'Guest User',
+          email: 'guest@example.com',
+          phone: '+91 91234 56789',
+          address: '42 Lotus Lane',
+          city: 'Delhi',
+          state: 'Delhi',
+          pincode: '110001'
+        },
+        items: [{ id: 'prod-kurti-1', quantity: 1 }],
+        paymentMethod: 'COD'
+      }
+    });
+    assert.strictEqual(res.status, 401);
+    assert.strictEqual(res.data.ok, false);
+  });
+
   let createdOrderId = '';
   await t.test('Orders: Client price tampering is IGNORED; server recalculates true price', async () => {
     const testProd = queryOne('SELECT id, price, sale_price, stock FROM products WHERE id = ?', ['prod-kurti-1']);
@@ -217,7 +237,7 @@ test('Full Backend Smoke Test Suite', async (t) => {
         couponCode: 'WELCOME10',
         paymentMethod: 'COD'
       }
-    });
+    }, customerCookie);
 
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.data.ok, true);
@@ -266,7 +286,7 @@ test('Full Backend Smoke Test Suite', async (t) => {
         paymentMethod: 'UPI',
         transactionId: duplicateUtr
       }
-    });
+    }, customerCookie);
     assert.strictEqual(firstRes.status, 200);
 
     // Second order with identical UTR must be rejected
@@ -277,7 +297,7 @@ test('Full Backend Smoke Test Suite', async (t) => {
         paymentMethod: 'UPI',
         transactionId: duplicateUtr
       }
-    });
+    }, customerCookie);
     assert.strictEqual(secondRes.status, 400);
     assert.strictEqual(secondRes.data.ok, false);
     assert.match(secondRes.data.error, /already been used/i);

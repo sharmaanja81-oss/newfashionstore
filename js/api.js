@@ -495,6 +495,47 @@ export async function saveSettings(newSettings) {
 // 10. AUTH & ADMIN SESSION
 // --------------------------------------------------------------------------
 
+export async function getCurrentUser() {
+  const res = await apiFetch('/api/auth/me');
+  if (res.ok && res.data && res.data.user) {
+    localStorage.setItem(KEYS.CUSTOMER_SESSION, JSON.stringify(res.data.user));
+    return res.data.user;
+  }
+  localStorage.removeItem(KEYS.CUSTOMER_SESSION);
+  return null;
+}
+
+export async function loginUser(email, password) {
+  const res = await apiFetch('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password })
+  });
+  if (res.ok && res.data && res.data.user) {
+    localStorage.setItem(KEYS.CUSTOMER_SESSION, JSON.stringify(res.data.user));
+    return { success: true, ok: true, data: res.data.user };
+  }
+  return { success: false, ok: false, error: res.error || 'Invalid email or password' };
+}
+
+export async function registerUser({ name, email, password, phone = '' }) {
+  const res = await apiFetch('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ name, email, password, phone })
+  });
+  if (res.ok && res.data && res.data.user) {
+    localStorage.setItem(KEYS.CUSTOMER_SESSION, JSON.stringify(res.data.user));
+    return { success: true, ok: true, data: res.data.user };
+  }
+  return { success: false, ok: false, error: res.error || 'Registration failed' };
+}
+
+export async function logoutUser() {
+  await apiFetch('/api/auth/logout', { method: 'POST' });
+  localStorage.removeItem(KEYS.CUSTOMER_SESSION);
+  localStorage.removeItem(KEYS.ADMIN_SESSION);
+  return { success: true, ok: true };
+}
+
 export async function adminLogin(email, password) {
   const res = await apiFetch('/api/auth/login', {
     method: 'POST',
