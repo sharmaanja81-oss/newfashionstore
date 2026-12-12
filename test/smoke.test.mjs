@@ -275,6 +275,14 @@ test('Full Backend Smoke Test Suite', async (t) => {
     assert.strictEqual(prodAfter.stock, prodBefore.stock + 2, 'Stock must be automatically restored upon order cancellation');
   });
 
+  await t.test('Orders: Reject invalid transition from cancelled back to delivered', async () => {
+    const res = await request('PUT', `/api/admin/orders/${createdOrderId}/status`, {
+      body: { status: 'delivered', note: 'Should not succeed' }
+    }, adminCookie);
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.data.ok, false);
+  });
+
   // 6b. UPI duplicate UTR detection
   await t.test('Payments: Reject duplicate UPI transaction UTR', async () => {
     const duplicateUtr = `UPI-DUPLICATE-UTR-${Date.now()}`;

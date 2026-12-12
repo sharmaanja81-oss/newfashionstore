@@ -338,8 +338,19 @@ export async function createOrder({
 /**
  * Updates order status and automatically restores stock on cancel/refund
  */
+const ALLOWED_STATUS_TRANSITIONS = {
+  pending: ['pending', 'processing', 'shipped', 'delivered', 'cancelled'],
+  processing: ['processing', 'shipped', 'delivered', 'cancelled'],
+  shipped: ['shipped', 'delivered'],
+  delivered: ['delivered', 'return_requested', 'returned', 'refunded'],
+  return_requested: ['return_requested', 'returned', 'refunded', 'delivered'],
+  returned: ['returned', 'refunded'],
+  cancelled: ['cancelled'],
+  refunded: ['refunded']
+};
+
 export function updateOrderStatus({ orderId, status, note = '', userId = null }) {
-  const validStatuses = ['pending', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded'];
+  const validStatuses = ['pending', 'processing', 'shipped', 'delivered', 'return_requested', 'returned', 'cancelled', 'refunded'];
   if (!validStatuses.includes(status)) {
     throw new Error(`Invalid order status: ${status}`);
   }
@@ -350,11 +361,16 @@ export function updateOrderStatus({ orderId, status, note = '', userId = null })
   }
 
   const prevStatus = order.status;
+  const allowedNext = ALLOWED_STATUS_TRANSITIONS[prevStatus] || [prevStatus];
+  if (!allowedNext.includes(status)) {
+    throw new Error(`Cannot change order status from "${prevStatus}" to "${status}"`);
+  }
+
   const now = new Date().toISOString();
 
   return transaction(() => {
-    // If transitioning to cancelled or refunded from an active status: restore stock!
-    if (['cancelled', 'refunded'].includes(status) && !['cancelled', 'refunded'].includes(prevStatus)) {
+    // If transitioning to cancelled, returned, or refunded from an active status: restore stock!
+    if (['cancelled', 'returned', 'refunded'].includes(status) && !['cancelled', 'returned', 'refunded'].includes(prevStatus)) {
       const items = queryAll('SELECT product_id, quantity FROM order_items WHERE order_id = ?', [orderId]);
       for (const item of items) {
         if (item.product_id) {

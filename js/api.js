@@ -413,6 +413,24 @@ export async function getMyOrder(id) {
   return { success: false, ok: false, error: res.error };
 }
 
+export async function cancelMyOrder(id, reason = '') {
+  const res = await apiFetch(`/api/orders/${encodeURIComponent(id)}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ reason })
+  });
+  if (res.ok) return { success: true, ok: true, data: res.data };
+  return { success: false, ok: false, error: res.error };
+}
+
+export async function returnMyOrder(id, reason = '') {
+  const res = await apiFetch(`/api/orders/${encodeURIComponent(id)}/return`, {
+    method: 'POST',
+    body: JSON.stringify({ reason })
+  });
+  if (res.ok) return { success: true, ok: true, data: res.data };
+  return { success: false, ok: false, error: res.error };
+}
+
 export async function updateOrderStatus(orderId, status, note = '') {
   const res = await apiFetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
     method: 'PUT',

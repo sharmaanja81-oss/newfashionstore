@@ -677,14 +677,33 @@ async function openOrderDetailModal(orderId) {
       <div>
         <h4 style="margin-bottom: 6px;">Update Order Status</h4>
         <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
-          <select id="modal-order-status-select" class="admin-input">
-            <option value="pending" ${order.status === 'pending' ? 'selected' : ''}>Pending</option>
-            <option value="processing" ${order.status === 'processing' ? 'selected' : ''}>Processing</option>
-            <option value="shipped" ${order.status === 'shipped' ? 'selected' : ''}>Shipped</option>
-            <option value="delivered" ${order.status === 'delivered' ? 'selected' : ''}>Delivered</option>
-            <option value="cancelled" ${order.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+          <select id="modal-order-status-select" class="admin-input" ${['cancelled', 'refunded'].includes(order.status) ? 'disabled' : ''}>
+            ${(() => {
+              const allowedMap = {
+                pending: ['pending', 'processing', 'shipped', 'delivered', 'cancelled'],
+                processing: ['processing', 'shipped', 'delivered', 'cancelled'],
+                shipped: ['shipped', 'delivered'],
+                delivered: ['delivered', 'return_requested', 'returned', 'refunded'],
+                return_requested: ['return_requested', 'returned', 'refunded', 'delivered'],
+                returned: ['returned', 'refunded'],
+                cancelled: ['cancelled'],
+                refunded: ['refunded']
+              };
+              const labels = {
+                pending: 'Pending',
+                processing: 'Processing',
+                shipped: 'Shipped',
+                delivered: 'Delivered',
+                return_requested: 'Return Requested',
+                returned: 'Returned',
+                cancelled: 'Cancelled',
+                refunded: 'Refunded'
+              };
+              const allowed = allowedMap[order.status] || [order.status];
+              return allowed.map((s) => `<option value="${s}" ${order.status === s ? 'selected' : ''}>${labels[s] || s}</option>`).join('');
+            })()}
           </select>
-          <button id="btn-save-order-status" class="btn-admin-primary" style="width: auto; padding: 10px 14px;">Update</button>
+          <button id="btn-save-order-status" class="btn-admin-primary" style="width: auto; padding: 10px 14px;" ${['cancelled', 'refunded'].includes(order.status) ? 'disabled' : ''}>Update</button>
         </div>
         <div style="font-size: 0.8rem; color: var(--admin-text-muted); margin-top: 6px;">Payment: ${order.paymentMethod} (${order.paymentStatus})</div>
       </div>
@@ -729,7 +748,11 @@ async function openOrderDetailModal(orderId) {
 
   document.getElementById('btn-save-order-status').addEventListener('click', async () => {
     const newStatus = document.getElementById('modal-order-status-select').value;
-    await updateOrderStatus(order.id, newStatus, `Updated via Admin Portal by Store Manager`);
+    const res = await updateOrderStatus(order.id, newStatus, `Updated via Admin Portal by Store Manager`);
+    if (res && !res.success) {
+      alert(res.error || 'Could not update order status');
+      return;
+    }
     alert(`Order ${order.id} status updated to ${newStatus}`);
     orderModal.classList.remove('active');
     loadOrdersTable();

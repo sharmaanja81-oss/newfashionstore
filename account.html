@@ -191,7 +191,7 @@
   <!-- Scripts -->
   <script type="module">
     import { renderAnnouncementBar, renderHeader, renderFooter, initCartDrawer, createProductCard, showToast } from './js/components.js';
-    import { getMyOrders, getWishlist, getProducts, getCurrentUser, loginUser, registerUser, logoutUser } from './js/api.js';
+    import { getMyOrders, cancelMyOrder, returnMyOrder, getWishlist, getProducts, getCurrentUser, loginUser, registerUser, logoutUser } from './js/api.js';
 
     await renderAnnouncementBar();
     await renderHeader('account');
@@ -299,19 +299,25 @@
       });
 
       // Populate Orders
-      const { data: orders } = await getMyOrders();
       const ordersContainer = document.getElementById('my-orders-list');
-      if (!orders || orders.length === 0) {
-        ordersContainer.innerHTML = '<p style="color: var(--text-muted);">You have not placed any orders yet.</p>';
-      } else {
-        ordersContainer.innerHTML = orders.map(order => `
+      async function loadMyOrders() {
+        const { data: orders } = await getMyOrders();
+        if (!orders || orders.length === 0) {
+          ordersContainer.innerHTML = '<p style="color: var(--text-muted);">You have not placed any orders yet.</p>';
+          return;
+        }
+        ordersContainer.innerHTML = orders.map(order => {
+          const st = (order.status || 'pending').toLowerCase();
+          const canCancel = st === 'pending' || st === 'processing';
+          const canReturn = st === 'delivered';
+          return `
           <div class="order-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
               <div>
                 <strong>${order.orderNumber || order.id}</strong>
                 <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 8px;">Placed on ${new Date(order.createdAt).toLocaleDateString()}</span>
               </div>
-              <span class="badge" style="background: var(--navy); color: #fff;">${(order.status || 'pending').toUpperCase()}</span>
+              <span class="badge" style="background: var(--navy); color: #fff;">${st.replace('_', ' ').toUpperCase()}</span>
             </div>
             <div>
               ${(order.items || []).map(item => `
@@ -321,13 +327,44 @@
                 </div>
               `).join('')}
             </div>
-            <div style="display: flex; justify-content: space-between; margin-top: 14px; border-top: 1px solid var(--border-color); padding-top: 10px; font-weight: 800;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; border-top: 1px solid var(--border-color); padding-top: 10px; font-weight: 800;">
               <span>Total: Rs. ${order.total}</span>
-              <a href="order-success.html?orderId=${order.id}" class="btn btn-outline btn-sm">View Status &rarr;</a>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                ${canCancel ? `<button type="button" class="btn btn-outline btn-sm btn-cancel-order" data-order-id="${order.id}" style="color: #DC2626; border-color: #DC2626;">Cancel Order</button>` : ''}
+                ${canReturn ? `<button type="button" class="btn btn-outline btn-sm btn-return-order" data-order-id="${order.id}" style="color: #B45309; border-color: #B45309;">Request Return</button>` : ''}
+                <a href="order-success.html?orderId=${order.id}" class="btn btn-outline btn-sm">View Status &rarr;</a>
+              </div>
             </div>
-          </div>
-        `).join('');
+          </div>`;
+        }).join('');
+
+        ordersContainer.querySelectorAll('.btn-cancel-order').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Are you sure you want to cancel this order?')) return;
+            const res = await cancelMyOrder(btn.dataset.orderId);
+            if (res.success) {
+              showToast('Order cancelled successfully', 'success');
+              await loadMyOrders();
+            } else {
+              showToast(res.error || 'Could not cancel order', 'error');
+            }
+          });
+        });
+
+        ordersContainer.querySelectorAll('.btn-return-order').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const reason = prompt('Please enter reason for return (optional):') || 'Customer requested return';
+            const res = await returnMyOrder(btn.dataset.orderId, reason);
+            if (res.success) {
+              showToast('Return request submitted', 'success');
+              await loadMyOrders();
+            } else {
+              showToast(res.error || 'Could not submit return request', 'error');
+            }
+          });
+        });
       }
+      await loadMyOrders();
 
       // Populate Wishlist
       const { data: wishlistIds } = await getWishlist();
@@ -345,7 +382,9 @@
           wishlistGrid.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1;">Your wishlist is empty. Tap the heart on any product card to save items here!</p>';
         } else {
           wishlistProducts.forEach(p => {
-            wishlistGrid.appendChild(createProductCard(p));
+            const card = createProductCard(p);
+            card.classList.add('is-revealed');
+            wishlistGrid.appendChild(card);
           });
         }
       }

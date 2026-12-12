@@ -1,5 +1,5 @@
 import { queryOne, queryAll } from '../db.mjs';
-import { createOrder } from '../services/orderService.mjs';
+import { createOrder, updateOrderStatus } from '../services/orderService.mjs';
 import { rateLimit } from '../auth.mjs';
 
 export function formatOrder(order) {
@@ -121,5 +121,65 @@ export function registerOrderRoutes(router) {
     }
 
     return res.success(formatOrder(order));
+  });
+
+  // POST /api/orders/:id/cancel (Customer cancels pending/processing order)
+  router.post('/api/orders/:id/cancel', async (req, res) => {
+    if (!req.user) {
+      return res.error('Unauthorized', 401);
+    }
+
+    const order = queryOne(
+      'SELECT * FROM orders WHERE (id = ? OR order_number = ?) AND (user_id = ? OR LOWER(customer_email) = LOWER(?))',
+      [req.params.id, req.params.id, req.user.id, req.user.email]
+    );
+    if (!order) {
+      return res.error('Order not found', 404);
+    }
+    if (!['pending', 'processing'].includes(order.status)) {
+      return res.error(`Order cannot be cancelled once it is ${order.status}`, 400);
+    }
+
+    try {
+      const updated = updateOrderStatus({
+        orderId: order.id,
+        status: 'cancelled',
+        note: (req.body && req.body.reason) || 'Cancelled by customer',
+        userId: req.user.id
+      });
+      return res.success(updated);
+    } catch (err) {
+      return res.error(err.message, 400);
+    }
+  });
+
+  // POST /api/orders/:id/return (Customer requests return for delivered order)
+  router.post('/api/orders/:id/return', async (req, res) => {
+    if (!req.user) {
+      return res.error('Unauthorized', 401);
+    }
+
+    const order = queryOne(
+      'SELECT * FROM orders WHERE (id = ? OR order_number = ?) AND (user_id = ? OR LOWER(customer_email) = LOWER(?))',
+      [req.params.id, req.params.id, req.user.id, req.user.email]
+    );
+    if (!order) {
+      return res.error('Order not found', 404);
+    }
+    if (order.status !== 'delivered') {
+      return res.error('Return can only be requested for delivered orders', 400);
+    }
+
+    try {
+      const updated = updateOrderStatus({
+        orderId: order.id,
+        status: 'return_requested',
+        note: (req.body && req.body.reason) || 'Return requested by customer',
+        userId: req.user.id
+      });
+      return res.success(updated);
+    } catch (err) {
+      return res.error(err.message, 400);
+    }
   });
 }
