@@ -55,7 +55,7 @@ export class Router {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com https://res.cloudinary.com data: blob:; img-src 'self' https://res.cloudinary.com https: data: blob:;"
+      "default-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com https://res.cloudinary.com https://cdn.jsdelivr.net https://anjalifirst.app.n8n.cloud data: blob:; img-src 'self' https://res.cloudinary.com https: data: blob:; connect-src 'self' https://anjalifirst.app.n8n.cloud https://cdn.jsdelivr.net;"
     );
 
     // 2. Helper methods on response

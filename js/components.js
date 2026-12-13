@@ -557,6 +557,22 @@ export function renderFooter(containerId = 'site-footer-container') {
       </div>
     </footer>
   `;
+
+  if (!window.__accN8nChatLoaded && !document.querySelector('link[href*="@n8n/chat"]')) {
+    window.__accN8nChatLoaded = true;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css';
+    document.head.appendChild(link);
+
+    import('https://cdn.jsdelivr.net/npm/@n8n/chat/dist/chat.bundle.es.js')
+      .then(({ createChat }) => {
+        createChat({
+          webhookUrl: 'https://anjalifirst.app.n8n.cloud/webhook/83f7a4bb-4f11-4c2a-a51b-0cd499b10082/chat'
+        });
+      })
+      .catch(() => {});
+  }
 }
 
 // Global hook for inline handlers if needed

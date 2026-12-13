@@ -361,5 +361,15 @@
 
     initScrollReveal();
   </script>
+
+  <link href="https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css" rel="stylesheet" />
+  <script type="module">
+    import { createChat } from 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/chat.bundle.es.js';
+
+    window.__accN8nChatLoaded = true;
+    createChat({
+      webhookUrl: 'https://anjalifirst.app.n8n.cloud/webhook/83f7a4bb-4f11-4c2a-a51b-0cd499b10082/chat'
+    });
+  </script>
 </body>
 </html>
